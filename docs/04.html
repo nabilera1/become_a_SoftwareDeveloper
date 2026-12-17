@@ -1,0 +1,78 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>글로벌 IT 기업의 기술 선택 · 개발자의 첫 프로젝트</title><link rel="stylesheet" href="style.css">
+<body class="lesson"><header><a class="logo" href="index.html"><i>&lt;/&gt;</i>개발자의 첫 프로젝트</a><a href="index.html#course">학습 목차</a><a href="career.html">진로 탐색</a><button onclick="print()">인쇄</button></header><main><nav><a href="index.html">전체 목차</a>　 /　 04 of 07</nav><h1>04　글로벌 IT 기업의 기술 선택</h1>
+<p><strong>진로 탐구 · 모바일 개발자 · QA 엔지니어</strong></p>
+<p>각 기업의 공개 제품을 바탕으로 만든 수업 예시입니다. 실제 사내 표준이나 채용 순위와는 다릅니다.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>기업</th>
+<th>제품과 관련 기술</th>
+<th>개발자가 확인할 질문</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Google</td>
+<td>Android · Kotlin · Compose</td>
+<td>화면을 회전해도 작성한 글이 남을까?</td>
+</tr>
+<tr>
+<td>삼성전자</td>
+<td>갤럭시 · Android · C++</td>
+<td>기기를 접고 펼쳐도 버튼을 누를 수 있을까?</td>
+</tr>
+<tr>
+<td>Apple</td>
+<td>iPhone · Swift · SwiftUI</td>
+<td>글자를 크게 설정해도 내용을 읽을 수 있을까?</td>
+</tr>
+<tr>
+<td>Amazon</td>
+<td>쇼핑 서비스 · AWS · 데이터베이스</td>
+<td>결제 버튼을 두 번 눌러도 주문이 한 번만 생길까?</td>
+</tr>
+<tr>
+<td>Meta</td>
+<td>소셜 피드 · React · React Native</td>
+<td>게시물 화면을 여러 곳에서 재사용할 수 있을까?</td>
+</tr>
+<tr>
+<td>Microsoft</td>
+<td>Windows · C# · .NET</td>
+<td>기존 PC 환경에서 새 프로그램이 잘 실행될까?</td>
+</tr>
+</tbody>
+</table></div>
+<h2>기술을 결정하기 전에 확인할 일곱 가지</h2>
+<p>① 안정성     오류가 생겨도 저장한 자료를 복구할 수 있는가?<br />
+② 유지보수     다음 학기 팀원이 코드를 읽고 고칠 수 있는가?<br />
+③ 확장성     학생 30명에서 전교생 1,000명으로 늘어도 응답이 빠른가?<br />
+④ 생태계     공식 문서와 예제, 꾸준히 관리되는 도구가 있는가?<br />
+⑤ 비용     기기 구매비와 매달 발생하는 운영비를 감당할 수 있는가?<br />
+⑥ 보안     필요한 정보만 수집하고 권한이 있는 사람만 볼 수 있는가?<br />
+⑦ 팀 역량     팀원들이 기한 안에 배우고 문제를 해결할 수 있는가?</p>
+<h2>토론  /  학교 축제 안내 서비스를 일주일 안에 만든다면?</h2>
+<p>방문객이 앱을 설치하지 않고 QR 코드로 볼 수 있어야 합니다. 모바일 웹과 전용 앱 중 하나를 선택하고, 위 기준에서 근거 두 가지를 찾아보세요.</p>
+<h2>IT 트렌드 · 다양한 화면과 안정적인 재시도</h2>
+<p>화면 크기가 바뀌어도 선택 항목과 요청 번호를 유지해야 합니다. 같은 작업을 반복해도 최종 상태가 같도록 하는 성질을 멱등성이라고 합니다. 원자적 작업은 중간 단계만 저장되지 않도록 함께 성공하거나 취소하는 처리입니다.</p>
+<p><a href="https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/">트렌드 자료</a> · <a href="https://developer.samsung.com/mobile/galaxy-sdk-getting-started.html">더 읽기</a></p>
+<h2>실습 · 화면 크기가 달라져도 예약은 한 번만 될까?</h2>
+<p>접이식 기기에서 화면 회전과 통신 지연이 겹쳤습니다. 이용자가 버튼을 다시 누르면 앱은 같은 요청 번호를 보냅니다. 아래 설계에서는 서버가 같은 사용자의 같은 요청을 기억합니다. QA는 제품이 요구 사항대로 동작하는지 검증하는 일입니다.</p>
+<p><strong>의사코드</strong> — 직접 실행하지 않는 의사코드입니다. 종이에 요청 번호와 남은 자리 수를 적고 한 줄씩 따라가세요.</p>
+<pre><code class="language-txt">예약(사용자, 요청번호, 행사):
+    키 = (사용자, 요청번호)
+    하나의 원자적 작업으로 실행:
+        키에 저장된 결과가 있으면 그 결과를 반환
+        남은 자리가 0이면 &quot;마감&quot;을 반환
+        남은 자리를 1 줄임
+        키에 예약 결과를 저장
+        결과를 반환
+</code></pre>
+<h3>예상 결과</h3>
+<pre><code>남은 자리 2개에서 A가 17번 요청을 두 번 전송
+→ 예약 1건, 남은 자리 1개
+</code></pre>
+<h2>포트폴리오 과제</h2>
+<p>화면 회전, 통신 끊김, 연속 탭을 시험하세요. 기기 조건, 재현 순서, 기대 결과, 실제 결과를 적은 버그 보고서 한 장을 만드세요. 동시에 처리되는 요청에는 키의 고유성 보장과 잠금도 필요합니다.</p>
+<h2>확인 퀴즈</h2>
+<p>1~5번은 한 가지를 선택하세요. 6~10번은 먼저 자신의 말로 답을 적은 뒤 예시 답안과 비교하세요.</p><article><h3>1. 신청자가 30명에서 1,000명으로 늘어도 빠르게 응답하는지 확인했습니다. 어떤 기준을 평가한 것일까요?</h3><label><input type="radio" name="q1" value="1"> ① 확장성</label><label><input type="radio" name="q1" value="2"> ② 디자인</label><label><input type="radio" name="q1" value="3"> ③ 이용 요금</label><label><input type="radio" name="q1" value="4"> ④ 문서 분량</label><button data-key="1">채점</button> <span role="status"></span><details><summary>정답과 해설</summary>① 확장성 — 확장성은 사용자나 처리량이 증가해도 필요한 성능을 유지하도록 시스템을 확장할 수 있는 능력입니다.</details></article><article><h3>2. 글자를 확대해도 모든 버튼을 읽을 수 있는지 확인하는 목적은?</h3><label><input type="radio" name="q2" value="1"> ① 매출 예측</label><label><input type="radio" name="q2" value="2"> ② 접근성 확보</label><label><input type="radio" name="q2" value="3"> ③ 저장 공간 절약</label><label><input type="radio" name="q2" value="4"> ④ 서버 압축</label><button data-key="2">채점</button> <span role="status"></span><details><summary>정답과 해설</summary>② 접근성 확보 — 사용자의 시각 요구와 기기 설정이 달라도 서비스를 쓸 수 있어야 합니다.</details></article><article><h3>3. 다음 팀이 코드를 쉽게 고치도록 하는 활동은?</h3><label><input type="radio" name="q3" value="1"> ① 변수 이름 축약</label><label><input type="radio" name="q3" value="2"> ② 문서 삭제</label><label><input type="radio" name="q3" value="3"> ③ 테스트와 사용법 기록</label><label><input type="radio" name="q3" value="4"> ④ 기능마다 다른 언어 사용</label><button data-key="3">채점</button> <span role="status"></span><details><summary>정답과 해설</summary>③ 테스트와 사용법 기록 — 테스트와 문서는 기존 동작과 의도를 전달해 유지보수를 돕습니다.</details></article><article><h3>4. 예약 기능의 중복 처리를 검증하는 시험은?</h3><label><input type="radio" name="q4" value="1"> ① 같은 요청 번호로 재전송</label><label><input type="radio" name="q4" value="2"> ② 배경 색상 변경</label><label><input type="radio" name="q4" value="3"> ③ 로고 교체</label><label><input type="radio" name="q4" value="4"> ④ 글꼴 변경</label><button data-key="1">채점</button> <span role="status"></span><details><summary>정답과 해설</summary>① 같은 요청 번호로 재전송 — 동일 요청을 반복한 뒤 예약 수가 그대로인지 확인합니다.</details></article><article><h3>5. 축제 안내에 꼭 필요한 정보만 수집하는 선택은?</h3><label><input type="radio" name="q5" value="1"> ① 주소 수집</label><label><input type="radio" name="q5" value="2"> ② 연락처 목록 수집</label><label><input type="radio" name="q5" value="3"> ③ 주민번호 수집</label><label><input type="radio" name="q5" value="4"> ④ 행사 시간과 장소만 게시</label><button data-key="4">채점</button> <span role="status"></span><details><summary>정답과 해설</summary>④ 행사 시간과 장소만 게시 — 공개 일정 안내는 방문객 개인 정보 없이도 가능합니다.</details></article><article><h3>6. A의 17번 처리 후 B도 17번을 보내면 어떻게 되나요?</h3><textarea aria-label="6번 내 답" placeholder="내 답을 적어 보세요. 새로고침하면 사라집니다."></textarea><details><summary>정답과 해설</summary>사용자가 달라 키가 다릅니다. 남은 한 자리가 B에게 배정됩니다.</details></article><article><h3>7. A가 버튼을 누를 때마다 새 요청 번호가 생기면?</h3><textarea aria-label="7번 내 답" placeholder="내 답을 적어 보세요. 새로고침하면 사라집니다."></textarea><details><summary>정답과 해설</summary>다른 요청으로 처리되어 중복 예약이 가능합니다. 같은 시도에서는 번호를 재사용해야 합니다.</details></article><article><h3>8. 한 사람당 한 번만 예약하도록 규칙을 추가하려면?</h3><textarea aria-label="8번 내 답" placeholder="내 답을 적어 보세요. 새로고침하면 사라집니다."></textarea><details><summary>정답과 해설</summary>사용자와 행사 조합에 고유 제약을 두고 다른 번호로 재시도해도 중복 등록을 막습니다.</details></article><article><h3>9. 좌석 차감 후 저장 전에 서버가 멈췄다면?</h3><textarea aria-label="9번 내 답" placeholder="내 답을 적어 보세요. 새로고침하면 사라집니다."></textarea><details><summary>정답과 해설</summary>두 단계를 하나의 트랜잭션으로 묶었다면 미완료 차감도 취소되어야 합니다.</details></article><article><h3>10. QA 보고서 제목을 구체적으로 작성해 보세요.</h3><textarea aria-label="10번 내 답" placeholder="내 답을 적어 보세요. 새로고침하면 사라집니다."></textarea><details><summary>정답과 해설</summary>예를 들어 ‘접이식 기기에서 예약 중 화면을 펼치면 같은 행사가 두 번 등록됨’처럼 조건과 증상을 함께 씁니다.</details></article><p id="score" aria-live="polite">객관식 5문제 중 0문제 채점</p><nav><a href="index.html">목차</a><a href="05.html">다음 학습 →</a></nav></main><footer>소프트웨어 진로 탐구　 /　 2026.12　 ·　 <a href="https://github.com/nabilera1/become_a_SoftwareDeveloper">GitHub 저장소</a></footer><script src="quiz.js"></script></html>

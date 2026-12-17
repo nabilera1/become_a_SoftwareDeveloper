@@ -1,0 +1,89 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>학교 급식 서비스의 구조 · 개발자의 첫 프로젝트</title><link rel="stylesheet" href="style.css">
+<body class="lesson"><header><a class="logo" href="index.html"><i>&lt;/&gt;</i>개발자의 첫 프로젝트</a><a href="index.html#course">학습 목차</a><a href="career.html">진로 탐색</a><button onclick="print()">인쇄</button></header><main><nav><a href="index.html">전체 목차</a>　 /　 06 of 07</nav><h1>06　학교 급식 서비스의 구조</h1>
+<p><strong>진로 탐구 · 풀스택 개발자</strong></p>
+<p>서비스 하나에 함께 사용하는 기술의 조합을 기술 스택이라고 합니다.</p>
+<h2>사용자가 “내일 급식”을 누르면</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>순서</th>
+<th>담당 기술</th>
+<th>처리 과정</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1   화면</td>
+<td>React, TypeScript</td>
+<td>학생이 고른 날짜를 읽고 서버에 메뉴를 요청한다.</td>
+</tr>
+<tr>
+<td>2   API</td>
+<td>HTTP 요청</td>
+<td>화면과 서버가 약속한 주소와 형식으로 날짜를 전달한다.</td>
+</tr>
+<tr>
+<td>3   서버</td>
+<td>Python, FastAPI</td>
+<td>날짜가 올바른지 확인한 뒤 해당 날짜의 메뉴를 찾는다.</td>
+</tr>
+<tr>
+<td>4   데이터베이스</td>
+<td>PostgreSQL, SQL</td>
+<td>저장된 급식표에서 날짜가 일치하는 행을 돌려준다.</td>
+</tr>
+<tr>
+<td>5   결과 표시</td>
+<td>브라우저</td>
+<td>서버가 보낸 메뉴를 표시한다. 정보가 없으면 안내문을 보여 준다.</td>
+</tr>
+</tbody>
+</table></div>
+<h2>예시  /  화면과 서버가 주고받는 내용</h2>
+<p>화면의 요청     GET /meals?date=2026-12-18<br />
+서버의 응답     {"menu": ["잡곡밥", "미역국", "두부조림"]}<br />
+화면에 표시     12월 18일 급식은 잡곡밥, 미역국, 두부조림입니다.</p>
+<p>API는 프로그램끼리 요청과 응답을 주고받는 약속입니다. 위 메뉴는 설명을 위해 만든 예시입니다.</p>
+<h2>규모에 맞춰 한 단계씩 확장하기</h2>
+<p>개인 실습     HTML과 JavaScript로 하루치 메뉴를 보여 줍니다.<br />
+팀 프로젝트     Git과 GitHub로 작업을 나누고 서버와 데이터베이스를 연결합니다.<br />
+공개 운영     Docker로 실행 환경을 맞추고 필요한 경우 클라우드에 배포합니다.</p>
+<h2>완성 후 테스트</h2>
+<p>오늘, 휴일, 존재하지 않는 날짜를 각각 입력해 보세요. 급식이 없는 날과 서버 연결에 실패한 상황을 학생이 구분할 수 있나요?</p>
+<h2>IT 트렌드 · 데이터를 다루는 API</h2>
+<p>사용자 입력은 SQL 문장에 직접 이어 붙이지 않고 물음표 자리에 값으로 전달합니다. 화면 개발자와 서버 개발자는 자료 없음과 오류를 어떻게 표시할지 먼저 합의합니다. 여기서 404는 이 예제의 설계 선택입니다.</p>
+<p><a href="https://docs.python.org/3/library/sqlite3.html">트렌드 자료</a> · <a href="https://developer.mozilla.org/ko/docs/Web/HTTP/Reference/Status">더 읽기</a></p>
+<h2>실습 · 급식표에 없는 날짜와 잘못된 날짜를 구분하려면?</h2>
+<p>외부 서버 없이 메모리에 급식표를 만듭니다. 날짜 형식을 검사한 뒤 SQL에 값을 따로 전달합니다. 이 예제는 HTTP 서버 없이 응답 상태를 함수로 흉내 냅니다. 200은 성공, 400은 잘못된 요청, 404는 요청한 자료를 찾지 못했다는 뜻입니다.</p>
+<p><strong>Python + SQLite</strong> — Python 3.10 이상에서 아래 코드를 06.py로 저장하고 터미널에서 <code>python 06.py</code>를 실행하세요. 추가 패키지는 필요 없습니다.</p>
+<pre><code class="language-python">import sqlite3
+from datetime import date
+
+db = sqlite3.connect(&quot;:memory:&quot;)
+db.execute(&quot;CREATE TABLE meals(day TEXT PRIMARY KEY, menu TEXT)&quot;)
+db.execute(&quot;INSERT INTO meals VALUES (?, ?)&quot;,
+           (&quot;2026-12-18&quot;, &quot;잡곡밥, 미역국, 두부조림&quot;))
+
+def meals(day):
+    try:
+        if date.fromisoformat(day).isoformat() != day:
+            return 400, &quot;날짜 형식 오류&quot;
+    except ValueError:
+        return 400, &quot;날짜 형식 오류&quot;
+    row = db.execute(&quot;SELECT menu FROM meals WHERE day = ?&quot;,
+                     (day,)).fetchone()
+    return (200, row[0]) if row else (404, &quot;자료 없음&quot;)
+
+for day in [&quot;2026-12-18&quot;, &quot;2026-12-19&quot;, &quot;2026-02-30&quot;]:
+    print(*meals(day))
+db.close()
+</code></pre>
+<h3>예상 결과</h3>
+<pre><code>200 잡곡밥, 미역국, 두부조림
+404 자료 없음
+400 날짜 형식 오류
+</code></pre>
+<h2>포트폴리오 과제</h2>
+<p>화면에 세 응답을 각각 다르게 표시하는 시안을 만드세요. 실제 급식이 없는 날과 아직 등록되지 않은 날을 구분하려면 어떤 열을 추가해야 하는지도 적으세요.</p>
+<h2>확인 퀴즈</h2>
+<p>1~5번은 한 가지를 선택하세요. 6~10번은 먼저 자신의 말로 답을 적은 뒤 예시 답안과 비교하세요.</p><article><h3>1. 급식 앱에서 화면과 서버가 요청 주소와 응답 형식을 미리 정한 약속은?</h3><label><input type="radio" name="q1" value="1"> ① API</label><label><input type="radio" name="q1" value="2"> ② IDE</label><label><input type="radio" name="q1" value="3"> ③ CSS</label><label><input type="radio" name="q1" value="4"> ④ Git</label><button data-key="1">채점</button> <span role="status"></span><details><summary>정답과 해설</summary>① API — API는 프로그램 사이의 통신 규칙입니다. 날짜를 어떻게 보내고 메뉴를 어떤 형식으로 받을지 정합니다.</details></article><article><h3>2. 급식 서비스에서 요청받은 날짜를 검사하고 데이터베이스에 조회를 요청하는 부분은?</h3><label><input type="radio" name="q2" value="1"> ① 브라우저 글꼴</label><label><input type="radio" name="q2" value="2"> ② 코드 편집기</label><label><input type="radio" name="q2" value="3"> ③ 백엔드 서버</label><label><input type="radio" name="q2" value="4"> ④ 버전 관리 도구</label><button data-key="3">채점</button> <span role="status"></span><details><summary>정답과 해설</summary>③ 백엔드 서버 — 백엔드 서버는 요청을 검증하고 데이터를 조회한 뒤 결과를 화면에 전달합니다.</details></article><article><h3>3. 이 예제에서 존재하지 않는 2월 30일을 요청하면?</h3><label><input type="radio" name="q3" value="1"> ① 200</label><label><input type="radio" name="q3" value="2"> ② 400</label><label><input type="radio" name="q3" value="3"> ③ 404</label><label><input type="radio" name="q3" value="4"> ④ 201</label><button data-key="2">채점</button> <span role="status"></span><details><summary>정답과 해설</summary>② 400 — 날짜 변환 단계에서 유효하지 않은 입력으로 판단합니다.</details></article><article><h3>4. 정상 날짜지만 급식표에 행이 없을 때의 결과는?</h3><label><input type="radio" name="q4" value="1"> ① 접수 완료</label><label><input type="radio" name="q4" value="2"> ② 화면 종료</label><label><input type="radio" name="q4" value="3"> ③ 404 자료 없음</label><label><input type="radio" name="q4" value="4"> ④ 400 날짜 형식 오류</label><button data-key="3">채점</button> <span role="status"></span><details><summary>정답과 해설</summary>③ 404 자료 없음 — 날짜 검사는 통과했지만 데이터 조회 결과가 없습니다.</details></article><article><h3>5. 서버가 응답한 메뉴를 학생에게 보여 주는 부분은?</h3><label><input type="radio" name="q5" value="1"> ① 프론트엔드</label><label><input type="radio" name="q5" value="2"> ② Git</label><label><input type="radio" name="q5" value="3"> ③ SQL</label><label><input type="radio" name="q5" value="4"> ④ 데이터베이스 인덱스</label><button data-key="1">채점</button> <span role="status"></span><details><summary>정답과 해설</summary>① 프론트엔드 — 프론트엔드가 응답 데이터를 화면에 읽기 쉽게 표시합니다.</details></article><article><h3>6. 물음표와 (day,)를 분리해 사용하는 이유는?</h3><textarea aria-label="6번 내 답" placeholder="내 답을 적어 보세요. 새로고침하면 사라집니다."></textarea><details><summary>정답과 해설</summary>SQL 문장의 구조와 사용자 값을 분리해 값이 명령처럼 해석되는 것을 방지합니다.</details></article><article><h3>7. 프로그램을 종료한 뒤 추가한 급식 정보가 사라지는 이유는?</h3><textarea aria-label="7번 내 답" placeholder="내 답을 적어 보세요. 새로고침하면 사라집니다."></textarea><details><summary>정답과 해설</summary>메모리 데이터베이스를 사용했기 때문입니다. 보존하려면 파일에 저장하고 초기화 과정도 중복 실행에 대비해야 합니다.</details></article><article><h3>8. 같은 날짜를 두 번 추가하면 어떤 제약이 작동하나요?</h3><textarea aria-label="8번 내 답" placeholder="내 답을 적어 보세요. 새로고침하면 사라집니다."></textarea><details><summary>정답과 해설</summary>day가 기본 키이므로 동일 날짜를 중복 삽입하면 오류가 발생합니다.</details></article><article><h3>9. 점심과 저녁을 따로 저장하려면?</h3><textarea aria-label="9번 내 답" placeholder="내 답을 적어 보세요. 새로고침하면 사라집니다."></textarea><details><summary>정답과 해설</summary>식사 구분 열을 추가하고 날짜와 식사 구분을 합쳐 기본 키로 지정합니다.</details></article><article><h3>10. 풀스택 개발자는 서버 연결 실패를 어떻게 안내할까요?</h3><textarea aria-label="10번 내 답" placeholder="내 답을 적어 보세요. 새로고침하면 사라집니다."></textarea><details><summary>정답과 해설</summary>자료 없음과 별도로 연결을 확인하고 다시 시도하라는 안내와 재시도 버튼을 제공합니다.</details></article><p id="score" aria-live="polite">객관식 5문제 중 0문제 채점</p><nav><a href="index.html">목차</a><a href="07.html">다음 학습 →</a></nav></main><footer>소프트웨어 진로 탐구　 /　 2026.12　 ·　 <a href="https://github.com/nabilera1/become_a_SoftwareDeveloper">GitHub 저장소</a></footer><script src="quiz.js"></script></html>

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8">
+<title>축제 공연 찾기</title>
+<label>공연 검색 <input id="query"></label>
+<p id="result" aria-live="polite"></p>
+<script>
+const shows = ["밴드 공연", "댄스 공연", "과학 체험"];
+const input = document.querySelector("#query");
+function search() {
+  const word = input.value.trim();
+  const found = shows.filter(s => s.includes(word));
+  document.querySelector("#result").textContent =
+    found.join(", ") || "검색 결과 없음";
+}
+input.addEventListener("input", search);
+search();
+</script></html>
