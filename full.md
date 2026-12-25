@@ -668,7 +668,7 @@ Google Play 개발자 계정 등록비는 1회 25달러입니다. Apple Develope
 
 먼저 내 컴퓨터에서 실행하세요. AWS 신규 고객 무료 플랜은 최장 6개월이며 크레딧이 먼저 소진되면 종료됩니다. 유료 계정은 실습 후 서버와 저장 공간이 남아 있는지 확인하세요.
 
-미국 달러 기준  ·  공식 요금은 지역과 시점에 따라 달라질 수 있습니다. 7쪽의 출처를 참고하세요.
+미국 달러 기준  ·  공식 요금은 지역과 시점에 따라 달라질 수 있습니다. 아래 트렌드 자료의 공식 링크를 참고하세요.
 
 ## IT 트렌드 · 클라우드 비용 관리
 
@@ -1158,3 +1158,1856 @@ for price, expected in [(9999, 9999), (10000, 9000),
 | 전달 | 다른 팀원이 실행할 수 있고 본인 기여와 한계를 설명한다. |
 
 항목별로 근거가 충분하면 5점, 일부만 제시하면 3점, 설명만 있으면 1점, 제출하지 않으면 0점입니다.
+
+
+# 09　코드 실험실
+
+직무마다 실제로 하는 일을 작은 프로그램으로 옮겼습니다. 결과를 먼저 예상하고 실행한 뒤, 미션을 골라 코드를 고쳐 보세요.
+
+## 동아리 신청 관리 프로그램
+
+**백엔드 개발자 · 응용** — 클래스, JSON 저장, 규칙의 순서
+
+01단원의 신청 함수를 클래스로 키웠습니다. 서버가 꺼졌다 켜져도 명단이 남아 있어야 합니다.
+
+[웹에서 바로 실행하기](https://nabilera1.github.io/become_a_SoftwareDeveloper/docs/code-club-server.html)
+
+```python
+"""동아리 신청 관리 - 규칙과 저장을 한곳에 모으기                 [백엔드]
+
+01단원의 join 함수를 '클래스'로 키웠습니다.
+서버가 꺼졌다 켜져도 명단이 남도록 JSON 문자열로 저장하고 다시 불러옵니다.
+"""
+import json
+
+
+class Club:
+    def __init__(self, name, limit, members=None):
+        self.name = name
+        self.limit = limit                 # 정원
+        self.members = members or []       # 신청한 학생 번호(가상)
+
+    def join(self, student):
+        """신청 규칙: 중복을 먼저 확인하고, 그다음 정원을 확인한다"""
+        if student in self.members:
+            return "이미 신청"
+        if len(self.members) >= self.limit:
+            return "마감"
+        self.members.append(student)
+        return "접수"
+
+    def cancel(self, student):
+        if student not in self.members:
+            return "신청 기록 없음"
+        self.members.remove(student)
+        return "취소"
+
+    def to_json(self):
+        """객체 → 문자열. 파일이나 데이터베이스에 넣을 수 있는 모양으로 바꾼다"""
+        return json.dumps(self.__dict__, ensure_ascii=False)
+
+    @classmethod
+    def from_json(cls, text):
+        """문자열 → 객체. 저장해 둔 명단으로 다시 시작한다"""
+        return cls(**json.loads(text))
+
+
+club = Club("로봇반", limit=2)
+for action, student in [("신청", "S01"), ("신청", "S01"), ("신청", "S02"),
+                        ("신청", "S03"), ("취소", "S01"), ("신청", "S03")]:
+    result = club.join(student) if action == "신청" else club.cancel(student)
+    print(f"{action} {student} -> {result:<6} 현재 {len(club.members)}/{club.limit}")
+
+saved = club.to_json()                     # 서버를 끄기 전에 저장
+print("저장한 내용:", saved)
+
+restored = Club.from_json(saved)           # 서버를 다시 켠 뒤 불러오기
+print("다시 켠 뒤 S03 신청:", restored.join("S03"))
+```
+
+### 실행 결과 · 동아리 신청 관리 프로그램
+
+```
+신청 S01 -> 접수     현재 1/2
+신청 S01 -> 이미 신청  현재 1/2
+신청 S02 -> 접수     현재 2/2
+신청 S03 -> 마감     현재 2/2
+취소 S01 -> 취소     현재 1/2
+신청 S03 -> 접수     현재 2/2
+저장한 내용: {"name": "로봇반", "limit": 2, "members": ["S02", "S03"]}
+다시 켠 뒤 S03 신청: 이미 신청
+```
+
+- **기본** 정원을 3으로 바꾸고 마지막 줄의 결과를 예상해 보세요.
+- **응용** 마감되었을 때 대기 번호를 주고, 취소가 나오면 1번을 자동으로 접수해 보세요.
+- **심화** 저장한 문자열을 club.json 파일에 쓰고, 프로그램을 다시 실행했을 때 이어서 시작하게 하세요.
+
+**생각해 보기** members를 저장하지 않고 이름과 정원만 저장하면 어떤 문제가 생길까요?
+
+예시 답안: 서버를 다시 켤 때 명단이 비어 중복 신청과 정원 초과를 막을 수 없습니다.
+
+## 두 번 눌러도 예약은 한 번
+
+**백엔드 개발자, QA 엔지니어 · 응용** — 멱등성, 딕셔너리, assert
+
+04단원의 의사코드를 실제 파이썬으로 옮겼습니다. 통신이 느려 버튼을 다시 눌러도 자리가 두 번 줄면 안 됩니다.
+
+[웹에서 바로 실행하기](https://nabilera1.github.io/become_a_SoftwareDeveloper/docs/code-reserve-once.html)
+
+```python
+"""두 번 눌러도 예약은 한 번 - 요청 번호로 중복 막기              [백엔드 · QA]
+
+04단원의 의사코드를 실제로 실행되는 파이썬으로 옮겼습니다.
+통신이 느려 버튼을 다시 눌러도, 같은 요청 번호면 처음 결과를 그대로 돌려줍니다.
+"""
+
+
+class Booking:
+    def __init__(self, seats):
+        self.seats = seats
+        self.done = {}                     # (사용자, 요청번호) -> 처음 처리한 결과
+
+    def reserve(self, user, request_id):
+        key = (user, request_id)
+        if key in self.done:               # 이미 처리한 요청이면 자리를 줄이지 않는다
+            return self.done[key]
+        if self.seats == 0:
+            return "마감"                  # 마감은 저장하지 않는다: 취소 표가 나오면 다시 시도할 수 있게
+        self.seats -= 1
+        self.done[key] = f"예약 완료 {len(self.done) + 1}번"
+        return self.done[key]
+
+
+festival = Booking(seats=2)
+requests = [("A", 17, "A가 예약 버튼을 누름"),
+            ("A", 17, "응답이 늦어 같은 요청을 다시 보냄"),
+            ("B", 17, "B도 우연히 17번을 사용"),
+            ("C", 18, "C가 늦게 도착")]
+
+for user, number, memo in requests:
+    result = festival.reserve(user, number)
+    print(f"{memo:<22} | {result} | 남은 자리 {festival.seats}")
+
+# 사람이 눈으로 확인하는 대신 코드로도 확인한다
+assert festival.seats == 0
+assert len(festival.done) == 2, "예약은 두 건이어야 한다"
+print("검사 통과: 네 번 요청했지만 예약은 두 건")
+```
+
+### 실행 결과 · 두 번 눌러도 예약은 한 번
+
+```
+A가 예약 버튼을 누름           | 예약 완료 1번 | 남은 자리 1
+응답이 늦어 같은 요청을 다시 보냄    | 예약 완료 1번 | 남은 자리 1
+B도 우연히 17번을 사용         | 예약 완료 2번 | 남은 자리 0
+C가 늦게 도착               | 마감 | 남은 자리 0
+검사 통과: 네 번 요청했지만 예약은 두 건
+```
+
+- **기본** A의 요청 번호를 17, 18로 다르게 바꾸고 결과를 비교하세요.
+- **응용** 한 사람은 번호가 달라도 한 번만 예약할 수 있게 규칙을 바꾸세요.
+- **심화** 예약 취소를 만들고, 취소한 뒤 같은 요청 번호가 다시 오면 어떻게 할지 정해 구현하세요.
+
+**생각해 보기** 이 코드를 서버 두 대에서 따로 실행해도 중복을 막을 수 있을까요?
+
+예시 답안: 아니요. done이 각 서버의 메모리에 따로 있습니다. 두 서버가 함께 쓰는 데이터베이스에 기록하고 고유 제약을 걸어야 합니다.
+
+## 도서 대출 데이터베이스
+
+**데이터베이스 관리자, 백엔드 개발자 · 응용** — SQL, JOIN, GROUP BY, 외래 키
+
+책 정보와 대출 기록을 두 표로 나누면 같은 책 제목을 여러 번 적지 않아도 됩니다. 필요할 때 합쳐서 봅니다.
+
+[웹에서 바로 실행하기](https://nabilera1.github.io/become_a_SoftwareDeveloper/docs/code-library-sql.html)
+
+```python
+"""도서 대출 데이터베이스 - 표를 나누고 다시 합치기          [데이터베이스 · 백엔드]
+
+책 정보와 대출 기록을 두 표로 나눠 저장한 뒤 JOIN으로 합쳐 봅니다.
+파이썬에 들어 있는 SQLite를 쓰므로 따로 설치할 것이 없습니다.
+"""
+import sqlite3
+
+db = sqlite3.connect(":memory:")           # 메모리에만 만드는 연습용 데이터베이스
+db.execute("PRAGMA foreign_keys = ON")     # 없는 책을 빌리는 기록을 막는다
+db.executescript("""
+CREATE TABLE books(
+    id INTEGER PRIMARY KEY,
+    title TEXT NOT NULL,
+    genre TEXT NOT NULL
+);
+CREATE TABLE loans(
+    book_id INTEGER NOT NULL REFERENCES books(id),
+    student TEXT NOT NULL,
+    returned INTEGER NOT NULL DEFAULT 0    -- 0: 대출 중, 1: 반납
+);
+""")
+db.executemany("INSERT INTO books VALUES (?, ?, ?)", [
+    (1, "처음 만나는 파이썬", "컴퓨터"),
+    (2, "우주를 읽는 시간", "과학"),
+    (3, "알고리즘 산책", "컴퓨터"),
+    (4, "바다의 지도", "과학")])
+db.executemany("INSERT INTO loans VALUES (?, ?, ?)", [
+    (1, "S01", 1), (1, "S02", 0), (3, "S01", 0), (2, "S03", 1), (1, "S04", 1)])
+
+
+def show(question, sql, values=()):
+    print("\n#", question)
+    for row in db.execute(sql, values):
+        print("  ", *row)
+
+
+show("지금 대출 중인 책과 빌린 사람", """
+    SELECT books.title, loans.student
+    FROM loans JOIN books ON books.id = loans.book_id
+    WHERE loans.returned = 0
+    ORDER BY books.title""")
+
+show("분야별 대출 횟수", """
+    SELECT books.genre, COUNT(*)
+    FROM loans JOIN books ON books.id = loans.book_id
+    GROUP BY books.genre
+    ORDER BY COUNT(*) DESC""")
+
+show("한 번도 대출되지 않은 책", """
+    SELECT title FROM books
+    LEFT JOIN loans ON books.id = loans.book_id
+    WHERE loans.book_id IS NULL""")
+
+show("S01 학생이 빌린 책", """
+    SELECT books.title, CASE returned WHEN 1 THEN '반납' ELSE '대출 중' END
+    FROM loans JOIN books ON books.id = loans.book_id
+    WHERE loans.student = ?""", ("S01",))
+
+try:
+    db.execute("INSERT INTO loans VALUES (99, 'S05', 0)")
+except sqlite3.IntegrityError as error:
+    print("\n없는 책(99번)을 빌리려 하자 데이터베이스가 거절:", error)
+db.close()
+```
+
+### 실행 결과 · 도서 대출 데이터베이스
+
+```
+# 지금 대출 중인 책과 빌린 사람
+   알고리즘 산책 S01
+   처음 만나는 파이썬 S02
+
+# 분야별 대출 횟수
+   컴퓨터 4
+   과학 1
+
+# 한 번도 대출되지 않은 책
+   바다의 지도
+
+# S01 학생이 빌린 책
+   처음 만나는 파이썬 반납
+   알고리즘 산책 대출 중
+
+없는 책(99번)을 빌리려 하자 데이터베이스가 거절: FOREIGN KEY constraint failed
+```
+
+- **기본** 책을 한 권 추가하고 한 번도 대출되지 않은 책 목록이 바뀌는지 보세요.
+- **응용** 가장 많이 빌린 학생을 찾는 SQL을 쓰세요.
+- **심화** 대출일 열을 추가하고 2주가 지난 대출을 찾으세요.
+
+**생각해 보기** 대출 기록에 책 제목을 직접 적으면 무엇이 불편할까요?
+
+예시 답안: 제목을 고칠 때 모든 기록을 찾아 바꿔야 하고, 하나라도 빠지면 같은 책이 두 이름으로 남습니다.
+
+## 기온 자료 분석 보고서
+
+**데이터 분석가 · 기본** — CSV, 예외 처리, 평균과 중앙값
+
+실제 자료에는 빈칸과 잘못 적힌 값이 섞여 있습니다. 무엇을 왜 뺐는지 남기는 것까지가 분석입니다.
+
+[웹에서 바로 실행하기](https://nabilera1.github.io/become_a_SoftwareDeveloper/docs/code-weather-report.html)
+
+```python
+"""기온 자료 분석 보고서 - 빠진 값과 이상한 값 다루기              [데이터 분석]
+
+실제 자료에는 빈칸과 잘못 적힌 값이 섞여 있습니다.
+무엇을 왜 뺐는지 기록을 남기면서 요약하는 연습입니다. (자료는 연습용 가상 값)
+"""
+import csv
+import io
+from statistics import mean, median
+
+RAW = """날짜,기온
+12-01,4.5
+12-02,3.0
+12-03,
+12-04,-1.5
+12-05,99.9
+12-06,0.5
+12-07,2.5
+12-08,측정불가
+12-09,-3.0
+12-10,1.0
+"""
+
+temps, dropped = {}, []
+for row in csv.DictReader(io.StringIO(RAW)):       # 실제 파일이면 open("파일.csv") 를 넣는다
+    day, text = row["날짜"], row["기온"]
+    try:
+        value = float(text)
+    except ValueError:                              # 빈칸이나 글자
+        dropped.append((day, text or "빈칸", "숫자가 아님"))
+        continue
+    if not -40 <= value <= 45:                      # 우리나라 기온으로 보기 어려운 값
+        dropped.append((day, value, "범위를 벗어남"))
+        continue
+    temps[day] = value
+
+print(f"사용한 자료 {len(temps)}일, 제외한 자료 {len(dropped)}일")
+for day, value, reason in dropped:
+    print(f"  제외 {day}: {value} ({reason})")
+
+values = list(temps.values())
+print(f"\n평균 {mean(values):.1f}도, 중앙값 {median(values):.1f}도")
+coldest = min(temps, key=temps.get)
+print(f"가장 추운 날 {coldest} ({temps[coldest]}도)")
+
+print("\n날짜별 기온 (한 칸 = 0.5도)")
+for day, value in temps.items():
+    bar = "#" * int(abs(value) * 2)
+    print(f"  {day} {value:>5} " + (f"{bar:>8}|" if value < 0 else f"{'':>8}|{bar}"))
+
+wrong = mean(values + [99.9])
+print(f"\n99.9도를 빼지 않았다면 평균은 {wrong:.1f}도")
+```
+
+### 실행 결과 · 기온 자료 분석 보고서
+
+```
+사용한 자료 7일, 제외한 자료 3일
+  제외 12-03: 빈칸 (숫자가 아님)
+  제외 12-05: 99.9 (범위를 벗어남)
+  제외 12-08: 측정불가 (숫자가 아님)
+
+평균 1.0도, 중앙값 1.0도
+가장 추운 날 12-09 (-3.0도)
+
+날짜별 기온 (한 칸 = 0.5도)
+  12-01   4.5         |#########
+  12-02   3.0         |######
+  12-04  -1.5      ###|
+  12-06   0.5         |#
+  12-07   2.5         |#####
+  12-09  -3.0   ######|
+  12-10   1.0         |##
+
+99.9도를 빼지 않았다면 평균은 13.4도
+```
+
+- **기본** 범위를 -40~45에서 -40~100으로 바꾸고 평균과 중앙값 중 무엇이 더 많이 변하는지 보세요.
+- **응용** 영하인 날의 비율을 출력하세요.
+- **심화** 기상청에서 우리 지역 기온 자료를 CSV로 내려받아 RAW 대신 넣어 보세요.
+
+**생각해 보기** 잘못된 값을 0으로 바꾸면 안 되는 이유는 무엇일까요?
+
+예시 답안: 0도는 실제로 있을 수 있는 기온이라, 측정하지 못했다는 사실이 사라지고 평균이 틀어집니다.
+
+## 과일 분류기 직접 만들기
+
+**AI 개발자, 데이터 분석가 · 심화** — k-최근접 이웃, 학습용과 평가용 자료, 정규화
+
+라이브러리 없이 인공지능 분류기를 만듭니다. 정확도 숫자보다 틀린 문제에서 더 많이 배웁니다.
+
+[웹에서 바로 실행하기](https://nabilera1.github.io/become_a_SoftwareDeveloper/docs/code-knn-fruit.html)
+
+```python
+"""과일 분류기 직접 만들기 - 가까운 이웃에게 물어보기                 [AI 개발]
+
+라이브러리 없이 k-최근접 이웃(kNN) 알고리즘을 만듭니다.
+학습용 자료와 평가용 자료를 나누고, 틀린 문제를 들여다봅니다. (자료는 연습용 가상 값)
+"""
+from collections import Counter
+from math import dist
+
+# (무게 g, 당도) -> 과일 이름
+train = [((150, 13), "사과"), ((170, 14), "사과"), ((160, 12), "사과"), ((185, 13), "사과"),
+         ((90, 10), "귤"), ((80, 11), "귤"), ((100, 10), "귤"), ((110, 12), "귤"),
+         ((300, 12), "배"), ((350, 13), "배"), ((320, 11), "배"), ((280, 12), "배")]
+test = [((155, 13), "사과"), ((95, 11), "귤"), ((330, 12), "배"),
+        ((125, 12), "사과"), ((235, 13), "배")]
+
+
+def scale(point):
+    """무게(80~350)가 당도(10~14)보다 숫자가 커서 결과를 혼자 정하지 않게 0~1로 맞춘다"""
+    weight, sweet = point
+    return ((weight - 80) / (350 - 80), (sweet - 10) / (14 - 10))
+
+
+def predict(point, k):
+    """가장 가까운 k개를 찾아 많이 나온 이름을 고른다"""
+    near = sorted(train, key=lambda item: dist(scale(item[0]), scale(point)))[:k]
+    votes = Counter(name for _, name in near)
+    return votes.most_common(1)[0][0], votes
+
+
+for k in (1, 3, 5):
+    correct = sum(predict(point, k)[0] == answer for point, answer in test)
+    print(f"k={k}: {len(test)}개 중 {correct}개 정답 ({correct / len(test):.0%})")
+
+print("\nk=3에서 틀린 문제 살펴보기")
+for point, answer in test:
+    guess, votes = predict(point, 3)
+    if guess != answer:
+        print(f"  무게 {point[0]}g, 당도 {point[1]} | 정답 {answer}, 예측 {guess} | 이웃 {dict(votes)}")
+```
+
+### 실행 결과 · 과일 분류기 직접 만들기
+
+```
+k=1: 5개 중 3개 정답 (60%)
+k=3: 5개 중 4개 정답 (80%)
+k=5: 5개 중 4개 정답 (80%)
+
+k=3에서 틀린 문제 살펴보기
+  무게 235g, 당도 13 | 정답 배, 예측 사과 | 이웃 {'사과': 2, '배': 1}
+```
+
+- **기본** k를 12로 바꾸면 왜 결과가 이상해지는지 설명하세요.
+- **응용** 틀린 과일과 비슷한 배 자료를 train에 두 개 더 넣고 정확도를 비교하세요.
+- **심화** scale이 원래 값을 그대로 돌려주게 바꾸고 결과가 달라지는지 시험하세요.
+
+**생각해 보기** 평가용 자료를 보고 k를 여러 번 고치면 어떤 문제가 생길까요?
+
+예시 답안: 평가용 자료에 맞춘 셈이 되어 새로운 과일에서의 실력을 알 수 없습니다. 조정할 때 쓰는 검증용 자료를 따로 둡니다.
+
+## 질문에 맞는 답 찾기
+
+**AI 개발자 · 응용** — 문장을 숫자로 바꾸기, 코사인 유사도
+
+챗봇이 비슷한 질문을 찾는 원리를 작게 만들었습니다. 뜻을 이해하는 것이 아니라 글자가 겹치는 정도를 셉니다.
+
+[웹에서 바로 실행하기](https://nabilera1.github.io/become_a_SoftwareDeveloper/docs/code-faq-search.html)
+
+```python
+"""질문에 맞는 답 찾기 - 문장을 숫자로 바꿔 비교하기                 [AI 개발]
+
+챗봇이 비슷한 질문을 찾는 원리를 작게 만들었습니다.
+문장을 두 글자씩 잘라 세고, 두 문장이 얼마나 겹치는지 0~1 사이 숫자로 계산합니다.
+"""
+from collections import Counter
+from math import sqrt
+
+FAQ = {
+    "도서관은 몇 시까지 열어요": "평일 오후 6시까지 엽니다.",
+    "급식 메뉴는 어디에서 보나요": "학교 누리집의 급식 게시판에 있습니다.",
+    "동아리 신청은 언제 하나요": "3월 둘째 주에 신청을 받습니다.",
+    "와이파이 비밀번호를 알려 주세요": "정보부 선생님께 문의하세요.",
+}
+
+
+def pieces(text):
+    """'급식 메뉴' -> {'급식': 1, '식메': 1, '메뉴': 1}"""
+    text = text.replace(" ", "").replace("?", "")
+    return Counter(text[i:i + 2] for i in range(len(text) - 1))
+
+
+def similarity(a, b):
+    """코사인 유사도: 겹치는 조각이 많을수록 1에 가깝다"""
+    a, b = pieces(a), pieces(b)
+    overlap = sum(a[p] * b[p] for p in a)
+    size = sqrt(sum(n * n for n in a.values())) * sqrt(sum(n * n for n in b.values()))
+    return overlap / size if size else 0
+
+
+def answer(question, limit=0.3):
+    best = max(FAQ, key=lambda q: similarity(q, question))
+    score = similarity(best, question)
+    if score < limit:                       # 자신이 없으면 지어내지 않고 모른다고 말한다
+        return score, "잘 모르겠어요. 선생님께 여쭤보세요."
+    return score, FAQ[best]
+
+
+for question in ["급식 메뉴 어디서 봐요?", "도서관 몇 시까지 해요?",
+                 "동아리 신청 언제예요?", "밥은 뭐 나와요?"]:
+    score, reply = answer(question)
+    print(f"질문: {question}\n  유사도 {score:.2f} -> {reply}")
+```
+
+### 실행 결과 · 질문에 맞는 답 찾기
+
+```
+질문: 급식 메뉴 어디서 봐요?
+  유사도 0.43 -> 학교 누리집의 급식 게시판에 있습니다.
+질문: 도서관 몇 시까지 해요?
+  유사도 0.56 -> 평일 오후 6시까지 엽니다.
+질문: 동아리 신청 언제예요?
+  유사도 0.56 -> 3월 둘째 주에 신청을 받습니다.
+질문: 밥은 뭐 나와요?
+  유사도 0.00 -> 잘 모르겠어요. 선생님께 여쭤보세요.
+```
+
+- **기본** FAQ에 우리 학교 질문을 두 개 추가하세요.
+- **응용** 밥은 뭐 나와요에도 급식 답이 나오게 하려면 무엇을 추가해야 할까요? 실험해 보세요.
+- **심화** limit을 0.1부터 0.6까지 바꾸며 맞는 답과 모른다는 답이 어떻게 달라지는지 표로 정리하세요.
+
+**생각해 보기** 밥과 급식은 비슷한 말인데 왜 유사도가 0일까요?
+
+예시 답안: 겹치는 글자 조각이 없기 때문입니다. 뜻이 비슷한 말을 가까운 숫자로 나타내는 방법을 임베딩이라고 하며, 많은 글로 학습해 만듭니다.
+
+## 학교 길 찾기
+
+**게임 개발자, 백엔드 개발자 · 심화** — 그래프, 다익스트라, 우선순위 대기 줄
+
+지도 앱과 게임 속 캐릭터가 길을 찾는 방법입니다. 공사 중인 곳을 피하는 길도 구합니다.
+
+[웹에서 바로 실행하기](https://nabilera1.github.io/become_a_SoftwareDeveloper/docs/code-school-path.html)
+
+```python
+"""학교 길 찾기 - 가장 빨리 가는 길 계산하기                [알고리즘 · 게임 · 지도]
+
+지도 앱의 길 찾기에 쓰이는 다익스트라 알고리즘입니다.
+지금까지 가장 가까운 곳부터 차례로 넓혀 갑니다. 숫자는 걸어서 걸리는 시간(초)입니다.
+"""
+import heapq
+
+MAP = {
+    "교문": {"운동장": 60, "본관": 90},
+    "운동장": {"교문": 60, "체육관": 40, "급식실": 100},
+    "본관": {"교문": 90, "급식실": 30, "도서관": 50},
+    "급식실": {"운동장": 100, "본관": 30, "체육관": 45},
+    "체육관": {"운동장": 40, "급식실": 45},
+    "도서관": {"본관": 50},
+}
+
+
+def shortest(start, goal, closed=()):
+    """(걸린 시간, 지나온 길)을 돌려준다. closed에 있는 곳은 지나가지 않는다"""
+    waiting = [(0, start, [start])]          # 시간이 짧은 것부터 꺼내는 대기 줄
+    visited = set()
+    while waiting:
+        time, place, path = heapq.heappop(waiting)
+        if place == goal:
+            return time, path
+        if place in visited:
+            continue
+        visited.add(place)
+        for next_place, cost in MAP[place].items():
+            if next_place not in visited and next_place not in closed:
+                heapq.heappush(waiting, (time + cost, next_place, path + [next_place]))
+    return None, []                          # 갈 수 있는 길이 없다
+
+
+for start, goal, closed in [("교문", "급식실", ()), ("교문", "급식실", ("본관",)),
+                            ("체육관", "도서관", ()), ("체육관", "도서관", ("본관",))]:
+    time, path = shortest(start, goal, closed)
+    note = f" ({', '.join(closed)} 공사 중)" if closed else ""
+    print(f"{start} -> {goal}{note}:", f"{time}초, {' > '.join(path)}" if path else "갈 수 없음")
+```
+
+### 실행 결과 · 학교 길 찾기
+
+```
+교문 -> 급식실: 120초, 교문 > 본관 > 급식실
+교문 -> 급식실 (본관 공사 중): 145초, 교문 > 운동장 > 체육관 > 급식실
+체육관 -> 도서관: 125초, 체육관 > 급식실 > 본관 > 도서관
+체육관 -> 도서관 (본관 공사 중): 갈 수 없음
+```
+
+- **기본** 우리 학교 장소로 MAP을 바꿔 보세요.
+- **응용** 길마다 계단 여부를 적고 계단 없는 길만 찾게 하세요.
+- **심화** 가장 빠른 길과 가장 적은 장소를 지나는 길을 비교하는 함수를 만드세요.
+
+**생각해 보기** MAP에 교문에서 본관은 있는데 본관에서 교문이 없으면 무엇을 뜻할까요?
+
+예시 답안: 한쪽으로만 갈 수 있는 길입니다. 양쪽 길이라면 두 곳에 모두 적어야 하므로 빠뜨리기 쉬운 실수이기도 합니다.
+
+## 서버 기록 살펴보기
+
+**클라우드 엔지니어, 정보 보안 전문가 · 응용** — 정규 표현식, 묶어서 세기, 알림 기준
+
+서비스가 느려졌다는 연락을 받았습니다. 서버가 남긴 기록에서 언제, 어디서 문제가 시작됐는지 찾습니다.
+
+[웹에서 바로 실행하기](https://nabilera1.github.io/become_a_SoftwareDeveloper/docs/code-log-monitor.html)
+
+```python
+"""서버 기록 살펴보기 - 언제부터 문제가 생겼을까?                [클라우드 · 보안]
+
+서버는 요청을 받을 때마다 기록(로그)을 한 줄씩 남깁니다.
+기록을 분 단위로 묶어 오류 비율을 계산하고, 기준을 넘으면 알립니다.
+"""
+import re
+from collections import defaultdict
+
+LOG = """\
+09:00:03 GET /meals 200 35ms
+09:00:21 GET /meals 200 41ms
+09:00:48 GET /login 200 80ms
+09:01:05 GET /meals 200 39ms
+09:01:09 GET /meals 500 912ms
+09:01:33 GET /login 200 77ms
+09:02:02 GET /meals 500 1204ms
+09:02:04 기록이 깨진 줄
+09:02:15 GET /meals 500 1190ms
+09:02:40 GET /login 200 85ms
+"""
+#            시:분      초     방식  주소    상태   걸린 시간
+PATTERN = re.compile(r"(\d\d:\d\d):\d\d (\w+) (\S+) (\d{3}) (\d+)ms")
+ALERT = 0.5                                # 오류 비율이 50% 이상이면 알림
+
+minutes = defaultdict(list)
+errors_by_page = defaultdict(int)
+broken = 0
+for line in LOG.splitlines():
+    found = PATTERN.fullmatch(line)
+    if not found:                          # 모양이 다른 줄도 몇 개인지 세어 둔다
+        broken += 1
+        continue
+    minute, method, page, status, ms = found.groups()
+    minutes[minute].append((int(status), int(ms)))
+    if status.startswith("5"):             # 5로 시작하면 서버 쪽 오류
+        errors_by_page[page] += 1
+
+print("시각   요청 오류율  가장 느린 응답")
+for minute, items in minutes.items():
+    rate = sum(status >= 500 for status, _ in items) / len(items)
+    slowest = max(ms for _, ms in items)
+    mark = "  <- 알림" if rate >= ALERT else ""
+    print(f"{minute} {len(items):>4} {rate:>6.0%} {slowest:>8}ms{mark}")
+
+print("\n오류가 난 주소:", dict(errors_by_page))
+print("읽지 못한 줄:", broken)
+```
+
+### 실행 결과 · 서버 기록 살펴보기
+
+```
+시각   요청 오류율  가장 느린 응답
+09:00    3     0%       80ms
+09:01    3    33%      912ms
+09:02    3    67%     1204ms  <- 알림
+
+오류가 난 주소: {'/meals': 3}
+읽지 못한 줄: 1
+```
+
+- **기본** ALERT를 0.3으로 낮추면 알림이 언제 나오나요?
+- **응용** 주소별 평균 응답 시간을 출력하세요.
+- **심화** 오류 비율이 두 번 이어서 기준을 넘을 때만 알리도록 바꾸고 장단점을 적어 보세요.
+
+**생각해 보기** 요청이 1건뿐인 시간에 오류가 1건이면 100%입니다. 바로 알려야 할까요?
+
+예시 답안: 표본이 너무 작아 잘못된 알림이 많아집니다. 최소 요청 수를 함께 조건으로 둡니다.
+
+## 비밀번호를 안전하게 저장하기
+
+**정보 보안 전문가, 백엔드 개발자 · 응용** — 해시, 소금, 안전한 비교
+
+회원 정보가 새어 나가도 비밀번호를 바로 알 수 없게 저장합니다. 연습용 비밀번호만 넣어 보세요.
+
+[웹에서 바로 실행하기](https://nabilera1.github.io/become_a_SoftwareDeveloper/docs/code-password-store.html)
+
+```python
+"""비밀번호를 안전하게 저장하기 - 원래 글자는 남기지 않는다               [보안]
+
+회원 정보가 새어 나가도 비밀번호를 바로 알 수 없게 저장합니다.
+사람마다 다른 소금(salt)을 섞고, 일부러 여러 번 계산해 하나씩 맞혀 보기 어렵게 합니다.
+연습용 비밀번호만 넣어 보세요. 실제로 쓰는 비밀번호는 넣지 않습니다.
+"""
+import hashlib
+import hmac
+import os
+
+ROUNDS = 100_000                           # 많을수록 안전하지만 로그인도 느려진다
+
+
+def make_record(password, salt=None):
+    """저장할 값 = 소금 + 여러 번 섞은 결과"""
+    salt = salt or os.urandom(16)          # 사람마다 새로 만드는 무작위 값
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, ROUNDS)
+    return salt, digest
+
+
+def check(password, record):
+    """입력한 비밀번호를 같은 방법으로 섞어 저장한 결과와 비교한다"""
+    salt, digest = record
+    return hmac.compare_digest(make_record(password, salt)[1], digest)
+
+
+def advice(password):
+    """고칠 점을 알려 준다"""
+    tips = []
+    if len(password) < 12:
+        tips.append("12자 이상으로 늘리기")
+    if password.lower() in {"password", "qwer1234", "12345678"}:
+        tips.append("많이 쓰는 비밀번호 피하기")
+    return tips or ["길이와 흔한 비밀번호 검사 통과"]
+
+
+a = make_record("blue-river-7-lamp")
+b = make_record("blue-river-7-lamp")
+print("같은 비밀번호인데 저장된 값은 같은가?", a[1] == b[1])
+print("맞는 비밀번호로 로그인:", check("blue-river-7-lamp", a))
+print("틀린 비밀번호로 로그인:", check("blue-river-8-lamp", a))
+print()
+for sample in ["qwer1234", "blue-river-7-lamp"]:
+    print(f"{sample}: {', '.join(advice(sample))}")
+```
+
+### 실행 결과 · 비밀번호를 안전하게 저장하기
+
+```
+같은 비밀번호인데 저장된 값은 같은가? False
+맞는 비밀번호로 로그인: True
+틀린 비밀번호로 로그인: False
+
+qwer1234: 12자 이상으로 늘리기, 많이 쓰는 비밀번호 피하기
+blue-river-7-lamp: 길이와 흔한 비밀번호 검사 통과
+```
+
+- **기본** advice에 내 학번이 들어가면 경고하는 규칙을 추가하세요.
+- **응용** ROUNDS를 열 배로 늘리고 걸리는 시간을 time 모듈로 재 보세요.
+- **심화** 다섯 번 틀리면 잠시 로그인을 막는 기능을 만드세요.
+
+**생각해 보기** 비밀번호 찾기에서 원래 비밀번호를 알려 주는 사이트는 왜 위험할까요?
+
+예시 답안: 원래 비밀번호를 되살릴 수 있는 형태로 저장하고 있다는 뜻이기 때문입니다. 안전한 사이트는 새 비밀번호를 정하게 합니다.
+
+## 카이사르 암호 풀기
+
+**정보 보안 전문가 · 기본** — 문자열, 나머지 연산, 빈도 분석
+
+아주 오래된 암호를 글자 빈도만으로 풀어 봅니다. 암호를 만드는 쪽과 푸는 쪽을 모두 해 봅니다.
+
+[웹에서 바로 실행하기](https://nabilera1.github.io/become_a_SoftwareDeveloper/docs/code-caesar-break.html)
+
+```python
+"""카이사르 암호 풀기 - 글자 빈도로 열쇠 찾기                    [보안 · 알고리즘]
+
+알파벳을 몇 칸씩 밀어 쓰는 아주 오래된 암호입니다.
+영어에서 e가 가장 많이 쓰인다는 사실만으로 열쇠를 추측할 수 있습니다.
+오늘날 비밀을 지키는 데는 쓸 수 없는, 원리를 배우기 위한 암호입니다.
+"""
+from collections import Counter
+
+ALPHABET = "abcdefghijklmnopqrstuvwxyz"
+
+
+def shift(text, key):
+    result = ""
+    for ch in text:
+        if ch in ALPHABET:
+            # % 26 : z 다음에 다시 a로 돌아온다
+            result += ALPHABET[(ALPHABET.index(ch) + key) % 26]
+        else:
+            result += ch                    # 띄어쓰기와 문장 부호는 그대로
+    return result
+
+
+message = "meet me at the science center before seven, the teacher needs help"
+secret = shift(message, 7)
+print("암호문:", secret)
+
+counts = Counter(ch for ch in secret if ch in ALPHABET)
+top, times = counts.most_common(1)[0]
+print(f"가장 많은 글자: {top} ({times}번)")
+
+key = (ALPHABET.index(top) - ALPHABET.index("e")) % 26
+print(f"{top}가 원래 e였다면 열쇠는 {key}")
+print("풀어 본 글:", shift(secret, -key))
+
+print("\n짧은 글에서는 틀릴 수도 있다")
+short = shift("good luck", 3)
+top = Counter(ch for ch in short if ch in ALPHABET).most_common(1)[0][0]
+key = (ALPHABET.index(top) - ALPHABET.index("e")) % 26
+print(f"  {short} -> 열쇠 {key}로 추측 -> {shift(short, -key)}")
+```
+
+### 실행 결과 · 카이사르 암호 풀기
+
+```
+암호문: tlla tl ha aol zjplujl jlualy ilmvyl zlclu, aol alhjoly ullkz olsw
+가장 많은 글자: l (18번)
+l가 원래 e였다면 열쇠는 7
+풀어 본 글: meet me at the science center before seven, the teacher needs help
+
+짧은 글에서는 틀릴 수도 있다
+  jrrg oxfn -> 열쇠 13로 추측 -> weet bksa
+```
+
+- **기본** 내가 쓴 영어 문장으로 암호문을 만들고 풀어 보세요.
+- **응용** 열쇠 26가지를 모두 넣어 출력하고 읽을 수 있는 문장을 직접 고르세요.
+- **심화** 대문자도 처리하게 고치세요.
+
+**생각해 보기** 이 암호의 열쇠는 몇 가지이고, 왜 안전하지 않을까요?
+
+예시 답안: 제자리인 0을 빼면 25가지뿐이라 모두 해 볼 수 있습니다. 오늘날의 암호는 다 해 볼 수 없을 만큼 열쇠의 수가 많습니다.
+
+## 할인 규칙 테스트 자동화
+
+**QA 엔지니어 · 응용** — unittest, 경계값, 예외 검사
+
+07단원의 할인 규칙을 테스트 도구로 검사합니다. 일부러 잘못 만든 함수도 넣어, 테스트가 실수를 잡는지 확인합니다.
+
+[웹에서 바로 실행하기](https://nabilera1.github.io/become_a_SoftwareDeveloper/docs/code-test-discount.html)
+
+```python
+"""테스트 자동화 - 코드가 약속을 지키는지 코드로 확인하기      [QA · 테스트 자동화]
+
+07단원의 할인 규칙을 unittest로 검사합니다.
+일부러 잘못 만든 함수도 같은 검사에 넣어, 테스트가 실수를 잡아내는지 봅니다.
+
+규칙: 10,000원 이상이면 1,000원 할인, 음수는 받지 않는다.
+"""
+import io
+import unittest
+
+
+def pay(amount):
+    if amount < 0:
+        raise ValueError("금액은 0 이상이어야 합니다")
+    return amount - 1000 if amount >= 10000 else amount
+
+
+def pay_wrong(amount):
+    # 실수 두 가지: >= 를 > 로 잘못 쓰고, 음수 검사를 빠뜨렸다
+    return amount - 1000 if amount > 10000 else amount
+
+
+def make_tests(target):
+    """같은 검사를 다른 함수에도 쓸 수 있게 묶는다"""
+    class PayTest(unittest.TestCase):
+        def test_경계값(self):
+            for amount, expected in [(9999, 9999), (10000, 9000), (10001, 9001)]:
+                with self.subTest(금액=amount):
+                    self.assertEqual(target(amount), expected)
+
+        def test_0원(self):
+            self.assertEqual(target(0), 0)
+
+        def test_음수는_거절(self):
+            with self.assertRaises(ValueError):
+                target(-1)
+    return unittest.defaultTestLoader.loadTestsFromTestCase(PayTest)
+
+
+for name, function in [("올바른 함수", pay), ("실수가 있는 함수", pay_wrong)]:
+    result = unittest.TextTestRunner(stream=io.StringIO()).run(make_tests(function))
+    print(f"{name}: 검사 {result.testsRun}개, 실패 {len(result.failures)}건")
+    for test, detail in result.failures:
+        print("  -", str(test).split(" ")[0], "|", detail.strip().splitlines()[-1])
+```
+
+### 실행 결과 · 할인 규칙 테스트 자동화
+
+```
+올바른 함수: 검사 3개, 실패 0건
+실수가 있는 함수: 검사 3개, 실패 2건
+  - test_경계값 | AssertionError: 10000 != 9000
+  - test_음수는_거절 | AssertionError: ValueError not raised
+```
+
+- **기본** 할인 금액을 2,000원으로 바꾸고 어떤 검사가 실패하는지 보세요.
+- **응용** 30,000원 이상이면 5,000원 할인하는 규칙을 추가하되, 테스트를 먼저 쓰세요.
+- **심화** 실수가 있는 함수를 하나 더 만들어 친구에게 찾게 하세요.
+
+**생각해 보기** 모든 테스트를 통과하면 오류가 없다고 말할 수 있을까요?
+
+예시 답안: 아니요. 검사한 경우에 한해 규칙대로 동작했다는 뜻입니다. 빠뜨린 경우는 여전히 틀릴 수 있습니다.
+
+## 온도 센서로 선풍기 켜기
+
+**임베디드 개발자 · 응용** — 이동 평균, 켜는 기준과 끄는 기준
+
+센서 값은 가만히 있어도 흔들립니다. 선풍기가 계속 깜빡이지 않게 하는 규칙을 모의실험으로 정합니다.
+
+[웹에서 바로 실행하기](https://nabilera1.github.io/become_a_SoftwareDeveloper/docs/code-sensor-fan.html)
+
+```python
+"""온도 센서로 선풍기 켜기 - 흔들리는 값 다루기                       [임베디드]
+
+센서 값은 가만히 있어도 조금씩 흔들립니다.
+최근 값의 평균을 쓰고, 켜는 온도와 끄는 온도를 다르게 정해 깜빡거림을 막습니다.
+micro:bit나 아두이노로 옮기기 전에 규칙을 먼저 시험해 보는 모의실험입니다.
+"""
+from collections import deque
+
+READINGS = [27.0, 27.6, 28.6, 27.7, 28.4, 27.3, 27.9, 28.9,
+            28.3, 27.2, 27.8, 28.4, 28.2, 27.1, 26.4, 26.0]
+
+
+def simple_rule(temp, fan):
+    return temp >= 28                      # 28도를 기준으로 바로 켜고 끈다
+
+
+def steady_rule(temp, fan):
+    if temp >= 28.0:                       # 28.0도 이상이면 켠다
+        return True
+    if temp <= 27.0:                       # 27.0도 이하로 내려가야 끈다
+        return False
+    return fan                             # 그 사이에서는 지금 상태를 지킨다
+
+
+def run(rule, window):
+    recent = deque(maxlen=window)          # 최근 값 window개만 기억한다
+    fan, changes, line = False, 0, ""
+    for value in READINGS:
+        recent.append(value)
+        average = sum(recent) / len(recent)
+        new = rule(average, fan)
+        changes += new != fan
+        fan = new
+        line += "O" if fan else "."
+    return line, changes
+
+
+for title, rule, window in [("바로 판단", simple_rule, 1),
+                            ("3개 평균", simple_rule, 3),
+                            ("3개 평균 + 두 기준", steady_rule, 3)]:
+    line, changes = run(rule, window)
+    print(f"{line}  켜고 끈 횟수 {changes}번  ({title})")
+print("\nO: 선풍기 켜짐, .: 꺼짐")
+```
+
+### 실행 결과 · 온도 센서로 선풍기 켜기
+
+```
+..O.O..OO..OO...  켜고 끈 횟수 8번  (바로 판단)
+....O..OOO..O...  켜고 끈 횟수 6번  (3개 평균)
+....OOOOOOOOOOO.  켜고 끈 횟수 2번  (3개 평균 + 두 기준)
+
+O: 선풍기 켜짐, .: 꺼짐
+```
+
+- **기본** 평균을 5개로 늘리고 켜지는 시점이 얼마나 늦어지는지 보세요.
+- **응용** 끄는 기준을 27.8도로 올리면 횟수가 어떻게 되나요?
+- **심화** micro:bit의 온도 값으로 바꾸어 LED로 선풍기를 흉내 내세요.
+
+**생각해 보기** 평균을 100개로 하면 더 좋을까요?
+
+예시 답안: 흔들림은 줄지만 실제로 더워져도 한참 뒤에야 켜집니다. 안정성과 반응 속도 사이에서 정해야 합니다.
+
+## 작은 Git 만들기
+
+**백엔드 개발자, 클라우드 엔지니어 · 심화** — 해시, 기록 연결, 되돌리기
+
+Git이 어떻게 옛 기록을 기억하고 되돌리는지 작은 클래스로 만들어 봅니다.
+
+[웹에서 바로 실행하기](https://nabilera1.github.io/become_a_SoftwareDeveloper/docs/code-mini-git.html)
+
+```python
+"""작은 Git 만들기 - 저장 시점마다 사진 찍어 두기              [개발 도구 · 백엔드]
+
+Git은 파일 내용으로 고유 번호(해시)를 만들고, 앞 기록의 번호를 함께 적어 둡니다.
+그 원리를 작은 클래스로 흉내 내 봅니다. 실제 Git은 훨씬 많은 일을 합니다.
+"""
+import hashlib
+
+
+def make_id(text):
+    """내용이 같으면 번호도 같고, 한 글자만 달라도 완전히 달라진다"""
+    return hashlib.sha256(text.encode()).hexdigest()[:7]
+
+
+class MiniGit:
+    def __init__(self):
+        self.files = {}                     # 지금 작업 중인 파일
+        self.commits = {}                   # 번호 -> (메시지, 앞 번호, 파일 사진)
+        self.head = None                    # 가장 최근 기록의 번호
+
+    def commit(self, message):
+        snapshot = dict(self.files)         # 복사해 두어야 나중에 바뀌지 않는다
+        number = make_id(f"{self.head}{message}{sorted(snapshot.items())}")
+        self.commits[number] = (message, self.head, snapshot)
+        self.head = number
+        return number
+
+    def log(self):
+        number = self.head
+        while number:                       # 앞 번호를 따라 처음까지 거슬러 간다
+            message, parent, _ = self.commits[number]
+            print(f"  {number} {message}")
+            number = parent
+
+    def diff(self, old, new):
+        a, b = self.commits[old][2], self.commits[new][2]
+        for name in sorted(a.keys() | b.keys()):
+            if a.get(name) != b.get(name):
+                print(f"  {name}: {a.get(name, '(없음)')} -> {b.get(name, '(삭제)')}")
+
+    def restore(self, number):
+        self.files = dict(self.commits[number][2])
+
+
+git = MiniGit()
+git.files["menu.txt"] = "김밥"
+first = git.commit("메뉴 처음 작성")
+git.files["menu.txt"] = "김밥, 라면"
+git.files["price.txt"] = "3000"
+second = git.commit("라면과 가격 추가")
+
+print("기록 보기")
+git.log()
+print("달라진 점")
+git.diff(first, second)
+
+git.restore(first)
+print("처음으로 되돌린 파일:", git.files)
+print("'김밥'과 '김밥 '의 번호:", make_id("김밥"), make_id("김밥 "))
+```
+
+### 실행 결과 · 작은 Git 만들기
+
+```
+기록 보기
+  163cfbd 라면과 가격 추가
+  f1ba115 메뉴 처음 작성
+달라진 점
+  menu.txt: 김밥 -> 김밥, 라면
+  price.txt: (없음) -> 3000
+처음으로 되돌린 파일: {'menu.txt': '김밥'}
+'김밥'과 '김밥 '의 번호: 5a15efe c93a0ce
+```
+
+- **기본** 파일을 하나 더 만들고 세 번째 기록을 남겨 log를 확인하세요.
+- **응용** 파일을 삭제한 뒤 diff가 어떻게 나오는지 보세요.
+- **심화** 바뀐 것이 없으면 commit을 거절하도록 고치세요.
+
+**생각해 보기** 중간 기록의 내용을 몰래 고치면 왜 들킬까요?
+
+예시 답안: 내용이 바뀌면 그 기록의 번호가 달라져, 다음 기록이 적어 둔 앞 번호와 맞지 않게 됩니다.
+
+## 할 일 목록 화면
+
+**프론트엔드 개발자 · 응용** — 자료로 화면 그리기, 접근성
+
+추가, 완료, 삭제가 되는 화면입니다. 마우스 없이 키보드만으로도 쓸 수 있게 만들었습니다.
+
+[웹에서 바로 실행하기](https://nabilera1.github.io/become_a_SoftwareDeveloper/docs/code-todo.html)
+
+```html
+<!doctype html>
+<!-- 할 일 목록 - 키보드로도 쓸 수 있는 화면 만들기 [프론트엔드]
+     자료(items)를 먼저 바꾸고, 화면은 항상 자료를 보고 새로 그립니다.
+     React 같은 도구도 이 생각에서 출발합니다. -->
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>할 일 목록</title>
+<style>
+  body { font: 17px/1.6 sans-serif; max-width: 460px; margin: 24px auto; padding: 0 16px; color: #1b1a2e }
+  form { display: flex; gap: 8px }
+  input[type=text] { flex: 1; min-width: 0 }
+  input[type=text], button { font: inherit; padding: 8px 12px }
+  ul { list-style: none; padding: 0 }
+  li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #ddd }
+  li label { flex: 1; overflow-wrap: anywhere }
+  li.done label { text-decoration: line-through; color: #666 }
+</style>
+
+<h1>할 일 목록</h1>
+<form id="form">
+  <input type="text" id="text" aria-label="새 할 일" placeholder="예: 정보 수행평가 자료 찾기" maxlength="60">
+  <button>추가</button>
+</form>
+<p id="status" aria-live="polite"></p>
+<ul id="list"></ul>
+
+<script>
+// 1. 자료: 화면에 보이는 모든 것은 이 배열에서 나온다
+let items = [
+  { text: "코드 읽기", done: true },
+  { text: "버튼 이름 바꿔 보기", done: false },
+];
+
+const $ = (selector) => document.querySelector(selector);
+
+// 2. 그리기: 자료를 보고 화면을 새로 만든다
+function draw() {
+  $("#list").replaceChildren(...items.map((item, index) => {
+    const li = document.createElement("li");
+    li.className = item.done ? "done" : "";
+
+    const label = document.createElement("label");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = item.done;
+    box.onchange = () => { item.done = box.checked; draw(); };
+    // innerHTML 대신 글자로 넣으면 입력한 내용이 코드로 실행되지 않는다
+    label.append(box, " " + item.text);
+
+    const remove = document.createElement("button");
+    remove.textContent = "삭제";
+    remove.setAttribute("aria-label", item.text + " 삭제");
+    remove.onclick = () => { items.splice(index, 1); draw(); $("#text").focus(); };
+
+    li.append(label, remove);
+    return li;
+  }));
+  const left = items.filter((item) => !item.done).length;
+  $("#status").textContent = items.length ? `${items.length}개 중 ${left}개 남음` : "할 일이 없습니다.";
+}
+
+// 3. 입력: 자료를 바꾼 뒤 다시 그린다
+$("#form").onsubmit = (event) => {
+  event.preventDefault();                 // 페이지가 새로 열리는 기본 동작을 막는다
+  const text = $("#text").value.trim();
+  if (!text) return;                      // 빈칸만 넣으면 추가하지 않는다
+  items.push({ text, done: false });
+  $("#text").value = "";
+  draw();
+};
+
+draw();
+</script>
+</html>
+```
+
+- **기본** 버튼 색과 글꼴을 바꿔 나만의 화면으로 꾸미세요.
+- **응용** 남은 일만 보기 버튼을 추가하세요.
+- **심화** localStorage에 저장해 새로고침해도 목록이 남게 하세요. (내려받은 파일로 시험하세요)
+
+**생각해 보기** 삭제한 뒤 입력칸으로 초점을 옮기는 이유는 무엇일까요?
+
+예시 답안: 누르던 삭제 버튼이 사라지면 키보드 사용자가 화면에서 자기 위치를 잃기 때문입니다.
+
+## 공부 타이머
+
+**모바일 앱 개발자, 프론트엔드 개발자 · 응용** — 시각 계산, 화면 꺼짐, 상태 관리
+
+휴대폰 화면이 꺼지면 앱은 잠시 쉬게 됩니다. 그래도 시간이 정확한 타이머를 만듭니다.
+
+[웹에서 바로 실행하기](https://nabilera1.github.io/become_a_SoftwareDeveloper/docs/code-focus-timer.html)
+
+```html
+<!doctype html>
+<!-- 공부 타이머 - 화면을 껐다 켜도 정확한 시간 [모바일]
+     1초마다 숫자를 1씩 빼면, 휴대폰 화면이 꺼진 동안 시간이 멈춥니다.
+     그래서 '끝나는 시각'을 정해 두고 지금 시각과의 차이를 보여 줍니다. -->
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>공부 타이머</title>
+<style>
+  body { font: 17px/1.6 sans-serif; text-align: center; margin: 24px 16px; color: #1b1a2e }
+  #time { font-size: 72px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2 }
+  progress { width: min(320px, 90%); height: 14px }
+  button { font: inherit; padding: 12px 20px; margin: 6px 2px; min-width: 88px }   /* 손가락으로 누르기 좋은 크기 */
+</style>
+
+<h1>공부 타이머</h1>
+<div id="time" role="timer"></div>
+<progress id="bar" max="1" value="0" aria-label="지난 시간"></progress>
+<p id="status" aria-live="polite">시간을 고르세요.</p>
+<button data-sec="10">10초</button>
+<button data-sec="1500">25분</button>
+<button id="toggle" disabled>멈춤</button>
+
+<script>
+const $ = (selector) => document.querySelector(selector);
+let total = 0;         // 처음 정한 시간(밀리초)
+let endAt = null;      // 끝나는 시각. 멈춰 있으면 null
+let left = 0;          // 남은 시간(밀리초)
+
+function format(ms) {
+  const seconds = Math.ceil(ms / 1000);
+  const mm = String(Math.floor(seconds / 60)).padStart(2, "0");
+  const ss = String(seconds % 60).padStart(2, "0");
+  return `${mm}:${ss}`;
+}
+
+function update() {
+  if (endAt !== null) {
+    left = Math.max(0, endAt - Date.now());       // 핵심: 지금 시각과의 차이
+    if (left === 0) {
+      endAt = null;
+      $("#status").textContent = "끝! 잠깐 쉬어 가세요.";
+      $("#toggle").disabled = true;
+    }
+  }
+  $("#time").textContent = format(left);
+  $("#bar").value = total ? 1 - left / total : 0;
+}
+
+for (const button of document.querySelectorAll("[data-sec]")) {
+  button.onclick = () => {
+    total = left = Number(button.dataset.sec) * 1000;
+    endAt = Date.now() + total;
+    $("#status").textContent = "집중하는 중";
+    $("#toggle").textContent = "멈춤";
+    $("#toggle").disabled = false;
+    update();
+  };
+}
+
+$("#toggle").onclick = () => {
+  if (endAt !== null) {              // 움직이는 중이면 남은 시간을 적어 두고 멈춘다
+    left = Math.max(0, endAt - Date.now());
+    endAt = null;
+    $("#toggle").textContent = "계속";
+    $("#status").textContent = "멈춤";
+  } else {                           // 멈춰 있으면 끝나는 시각을 새로 정한다
+    endAt = Date.now() + left;
+    $("#toggle").textContent = "멈춤";
+    $("#status").textContent = "집중하는 중";
+  }
+};
+
+setInterval(update, 200);
+document.addEventListener("visibilitychange", update);   // 화면이 다시 켜지면 바로 맞춘다
+update();
+</script>
+</html>
+```
+
+- **기본** 5분 버튼을 추가하세요.
+- **응용** 25분 공부와 5분 휴식이 번갈아 시작되게 하세요.
+- **심화** 오늘 집중한 횟수를 세어 보여 주세요. 날짜가 바뀌면 0부터 다시 시작해야 합니다.
+
+**생각해 보기** 1초마다 left를 1씩 빼는 방식은 왜 틀릴 수 있나요?
+
+예시 답안: 화면이 꺼지거나 다른 작업으로 바쁘면 1초보다 늦게 불릴 수 있어, 밀린 만큼 타이머가 느려집니다.
+
+## 별 받기 게임
+
+**게임 개발자 · 심화** — 게임 루프, 충돌 판정, 시간 간격
+
+입력, 움직임 계산, 그리기를 되풀이하는 게임의 뼈대입니다. 화살표 키나 화면 누르기로 바구니를 움직입니다.
+
+[웹에서 바로 실행하기](https://nabilera1.github.io/become_a_SoftwareDeveloper/docs/code-catch-star.html)
+
+```html
+<!doctype html>
+<!-- 별 받기 게임 - 게임 루프와 충돌 판정 [게임]
+     게임은 '입력 -> 움직임 계산 -> 그리기'를 1초에 수십 번 되풀이합니다.
+     왼쪽, 오른쪽 화살표 키나 화면을 눌러 바구니를 움직이세요. -->
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>별 받기</title>
+<style>
+  body { font: 16px/1.5 sans-serif; text-align: center; margin: 12px; color: #1b1a2e }
+  canvas { background: #1b1f4b; max-width: 100%; touch-action: none; border-radius: 8px }
+  button { font: inherit; padding: 8px 16px }
+</style>
+
+<p id="info" aria-live="polite">시작 버튼을 누르세요.</p>
+<canvas id="game" width="360" height="320" tabindex="0" aria-label="별 받기 게임 화면"></canvas>
+<p><button id="start">시작</button></p>
+
+<script>
+const canvas = document.querySelector("#game");
+const pen = canvas.getContext("2d");
+const info = document.querySelector("#info");
+
+// 바꿔 보기 좋은 값
+const BASKET_SPEED = 260;     // 바구니가 1초에 움직이는 거리(점)
+const START_SPEED = 110;      // 별이 1초에 떨어지는 거리
+const LIVES = 3;
+
+let basket, star, score, lives, playing = false, last = 0;
+const pressed = new Set();    // 지금 눌려 있는 키
+
+function newStar() {
+  return { x: 15 + Math.random() * (canvas.width - 30), y: -15, r: 11,
+           speed: START_SPEED + score * 8 };      // 점수가 오를수록 빨라진다
+}
+
+// 네모(바구니)와 별이 겹쳤는지: 가로와 세로를 각각 확인한다
+function hit(box, ball) {
+  return ball.x + ball.r > box.x && ball.x - ball.r < box.x + box.w &&
+         ball.y + ball.r > box.y && ball.y - ball.r < box.y + box.h;
+}
+
+function move(dt) {
+  if (pressed.has("ArrowLeft")) basket.x -= BASKET_SPEED * dt;
+  if (pressed.has("ArrowRight")) basket.x += BASKET_SPEED * dt;
+  basket.x = Math.max(0, Math.min(canvas.width - basket.w, basket.x));   // 화면 밖으로 못 나가게
+
+  star.y += star.speed * dt;
+  if (hit(basket, star)) { score++; star = newStar(); }
+  else if (star.y - star.r > canvas.height) { lives--; star = newStar(); }
+  if (lives === 0) {
+    playing = false;
+    info.textContent = `끝! 받은 별 ${score}개`;
+  }
+}
+
+function draw() {
+  pen.clearRect(0, 0, canvas.width, canvas.height);
+  pen.fillStyle = "#ff8a3d";
+  pen.fillRect(basket.x, basket.y, basket.w, basket.h);
+  pen.fillStyle = "#ffd84a";
+  pen.beginPath();
+  for (let i = 0; i < 10; i++) {                    // 긴 꼭짓점과 짧은 꼭짓점을 번갈아 찍는다
+    const r = i % 2 ? star.r / 2 : star.r, a = Math.PI * i / 5 - Math.PI / 2;
+    pen.lineTo(star.x + r * Math.cos(a), star.y + r * Math.sin(a));
+  }
+  pen.fill();
+  if (playing) info.textContent = `별 ${score}개, 남은 기회 ${lives}번`;
+}
+
+function loop(now) {
+  // dt = 지난 화면부터 흐른 시간(초). 빠른 컴퓨터와 느린 컴퓨터에서 속도가 같아진다
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  move(dt);
+  draw();
+  if (playing) requestAnimationFrame(loop);
+}
+
+document.querySelector("#start").onclick = () => {
+  score = 0; lives = LIVES;
+  basket = { x: 145, y: 290, w: 70, h: 16 };
+  star = newStar();
+  canvas.focus();
+  if (!playing) { playing = true; last = performance.now(); requestAnimationFrame(loop); }
+};
+canvas.onkeydown = (e) => { if (e.key.startsWith("Arrow")) { pressed.add(e.key); e.preventDefault(); } };
+canvas.onkeyup = (e) => pressed.delete(e.key);
+canvas.onblur = () => pressed.clear();
+canvas.onpointerdown = canvas.onpointermove = (e) => {
+  if (!playing || (e.type === "pointermove" && !e.buttons)) return;
+  const box = canvas.getBoundingClientRect();
+  basket.x = (e.clientX - box.left) * canvas.width / box.width - basket.w / 2;
+};
+</script>
+</html>
+```
+
+- **기본** 바구니 너비와 기회 횟수를 바꿔 난이도를 조절하세요.
+- **응용** 받으면 안 되는 폭탄을 추가하세요.
+- **심화** 최고 점수를 보여 주고, 친구 세 명에게 해 보게 한 뒤 어려움을 조절한 근거를 적으세요.
+
+**생각해 보기** dt를 곱하지 않고 매번 2점씩 움직이면 어떤 일이 생길까요?
+
+예시 답안: 화면을 1초에 60번 그리는 기기와 120번 그리는 기기에서 게임 속도가 두 배 차이 납니다.
+
+## 급식 서비스 완성하기
+
+**풀스택 개발자, 백엔드 개발자 · 심화** — HTTP 서버, fetch, SQLite, 상태 코드
+
+06단원의 급식 조회를 화면, 서버, 데이터베이스가 연결된 진짜 웹 서비스로 만들었습니다. 내 컴퓨터에서 실행합니다.
+
+[웹에서 바로 실행하기](https://nabilera1.github.io/become_a_SoftwareDeveloper/docs/code-meal-server.html)
+
+```python
+"""급식 서비스 완성하기 - 화면, 서버, 데이터베이스 연결              [풀스택]
+
+06단원의 급식 조회를 진짜 웹 서비스로 만들었습니다. 설치할 패키지는 없습니다.
+
+  실행   python meal_server.py
+  접속   브라우저에서 http://localhost:8000
+  종료   터미널에서 Ctrl + C
+
+내 컴퓨터에서만 접속되는 연습용 서버입니다. 인터넷에 공개하는 용도로 쓰지 마세요.
+"""
+import json
+import sqlite3
+from datetime import date
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import parse_qs, urlparse
+
+# ---------- 1. 데이터베이스 ----------
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE meals(day TEXT PRIMARY KEY, menu TEXT)")
+db.executemany("INSERT INTO meals VALUES (?, ?)", [
+    ("2026-12-21", "잡곡밥, 된장국, 불고기"),
+    ("2026-12-22", "카레라이스, 달걀국, 김치"),
+    ("2026-12-23", "비빔밥, 콩나물국, 귤")])
+
+
+def find_meal(day):
+    """(상태 번호, 보낼 자료)를 돌려준다. 화면이나 통신과 상관없이 따로 시험할 수 있다"""
+    try:
+        if date.fromisoformat(day).isoformat() != day:
+            raise ValueError
+    except ValueError:
+        return 400, {"error": "날짜 형식이 올바르지 않습니다. 예: 2026-12-21"}
+    row = db.execute("SELECT menu FROM meals WHERE day = ?", (day,)).fetchone()
+    if row is None:
+        return 404, {"error": "등록된 급식이 없습니다."}
+    return 200, {"day": day, "menu": row[0].split(", ")}
+
+
+# ---------- 2. 화면 (HTML + JavaScript) ----------
+PAGE = """<!doctype html>
+<html lang="ko"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오늘의 급식</title>
+<style>
+  body { font: 18px/1.7 sans-serif; max-width: 480px; margin: 40px auto; padding: 0 20px }
+  button, input { font: inherit; padding: 8px 12px }
+  .error { color: #b3261e }
+</style>
+<h1>오늘의 급식</h1>
+<label>날짜 <input id="day" type="date" value="2026-12-21"></label>
+<button id="go">조회</button>
+<div id="result" aria-live="polite"></div>
+<script>
+const result = document.querySelector("#result");
+document.querySelector("#go").onclick = async () => {
+  const day = document.querySelector("#day").value;
+  try {
+    const answer = await fetch("/meals?date=" + encodeURIComponent(day));
+    const data = await answer.json();
+    // textContent를 쓰면 메뉴에 이상한 태그가 들어 있어도 글자로만 보인다
+    result.textContent = answer.ok ? data.menu.join(" / ") : data.error;
+    result.className = answer.ok ? "" : "error";
+  } catch {
+    result.textContent = "서버에 연결할 수 없습니다. 서버가 켜져 있는지 확인하세요.";
+    result.className = "error";
+  }
+};
+</script></html>"""
+
+
+# ---------- 3. 서버: 주소를 보고 알맞은 답을 보낸다 ----------
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        url = urlparse(self.path)
+        if url.path == "/":
+            self.reply(200, "text/html", PAGE)
+        elif url.path == "/meals":
+            day = parse_qs(url.query).get("date", [""])[0]
+            status, data = find_meal(day)
+            self.reply(status, "application/json", json.dumps(data, ensure_ascii=False))
+        else:
+            self.reply(404, "text/plain", "없는 주소입니다.")
+
+    def reply(self, status, kind, text):
+        body = text.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", kind + "; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+if __name__ == "__main__":
+    server = HTTPServer(("127.0.0.1", 8000), Handler)      # 127.0.0.1 = 내 컴퓨터에서만
+    print("http://localhost:8000 을 브라우저에서 여세요. 끝내려면 Ctrl + C")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("서버를 종료합니다.")
+        server.server_close()
+        db.close()
+```
+
+- **기본** 급식 자료를 이번 주 것으로 바꾸세요.
+- **응용** 주소가 /week이면 전체 급식을 보내고, 화면에 표로 보여 주세요.
+- **심화** 급식 평점을 남기는 POST 요청을 추가하세요. 1~5가 아닌 값은 400으로 거절해야 합니다.
+
+**생각해 보기** 127.0.0.1 대신 0.0.0.0으로 바꾸면 무엇이 달라질까요?
+
+예시 답안: 같은 네트워크의 다른 기기에서도 접속할 수 있게 됩니다. 연습용 서버에는 보안 기능이 없어 그대로 두는 것이 안전합니다.
+
+
+# 10　직무 사전
+
+같은 서비스를 만들어도 맡는 일은 저마다 다릅니다. 마음이 가는 직무를 두 개 골라 비교해 보세요. 회사와 팀에 따라 하는 일의 범위는 달라질 수 있습니다.
+
+## 프론트엔드 개발자
+
+사람이 보고 누르는 화면을 만듭니다.
+
+- 이런 하루: 검색 결과가 늦게 올 때 화면이 어떻게 보일지 정하고, 키보드로도 쓸 수 있는지 시험합니다.
+- 잘 맞는 사람: 화면을 조금만 고쳐도 바로 결과가 보이는 것이 즐겁다면 잘 맞을 수 있습니다.
+- 자주 쓰는 기술: HTML, CSS, JavaScript, TypeScript, React
+- 이어지는 과목: 정보, 미술, 영어
+- 늘 묻는 질문: 처음 쓰는 사람도 설명 없이 신청을 끝낼 수 있을까?
+- 관련 단원: 02 목표에 맞는 언어와 도구
+
+## 백엔드 개발자
+
+보이지 않는 곳에서 규칙을 지키고 자료를 저장합니다.
+
+- 이런 하루: 마지막 한 자리에 두 명이 동시에 신청하면 어떻게 할지 정하고 코드로 막습니다.
+- 잘 맞는 사람: 예외 상황을 끝까지 따져 보는 편이라면 잘 맞을 수 있습니다.
+- 자주 쓰는 기술: Python, Java, Spring Boot, FastAPI, SQL
+- 이어지는 과목: 정보, 수학
+- 늘 묻는 질문: 같은 요청이 두 번 와도 결과가 한 번뿐일까?
+- 관련 단원: 01 소프트웨어 개발 생태계
+
+## 풀스택 개발자
+
+화면부터 데이터베이스까지 이어서 만듭니다.
+
+- 이런 하루: 화면과 서버가 주고받을 자료의 모양을 정하고, 양쪽을 연결해 기능 하나를 완성합니다.
+- 잘 맞는 사람: 작은 서비스라도 처음부터 끝까지 혼자 만들어 보고 싶다면 잘 맞을 수 있습니다.
+- 자주 쓰는 기술: JavaScript, Python, SQL, Git
+- 이어지는 과목: 정보, 사회
+- 늘 묻는 질문: 자료가 없는 것과 서버가 멈춘 것을 구분해 보여 주는가?
+- 관련 단원: 06 학교 급식 서비스의 구조
+
+## 모바일 앱 개발자
+
+휴대폰과 태블릿에서 쓰는 앱을 만듭니다.
+
+- 이런 하루: 화면을 돌리거나 전화가 걸려 와도 작성하던 글이 남는지 확인합니다.
+- 잘 맞는 사람: 늘 손에 들고 다니는 기기에서 내 작품을 쓰고 싶다면 잘 맞을 수 있습니다.
+- 자주 쓰는 기술: Kotlin, Swift, Android Studio, Xcode, Flutter
+- 이어지는 과목: 정보, 영어
+- 늘 묻는 질문: 통신이 끊겼다 이어져도 하던 일이 남아 있을까?
+- 관련 단원: 04 글로벌 IT 기업의 기술 선택
+
+## 데이터 분석가
+
+숫자에서 근거를 찾아 결정을 돕습니다.
+
+- 이런 하루: 잘못 입력된 값을 걸러 내고, 그래프와 함께 말할 수 있는 결론과 없는 결론을 나눕니다.
+- 잘 맞는 사람: 왜 그런 숫자가 나왔는지 궁금해 견딜 수 없다면 잘 맞을 수 있습니다.
+- 자주 쓰는 기술: Python, SQL, pandas, 통계
+- 이어지는 과목: 확률과 통계, 사회, 정보
+- 늘 묻는 질문: 이 자료로 말할 수 없는 것은 무엇일까?
+- 관련 단원: 03 개발자들이 많이 사용하는 기술
+
+## AI 개발자
+
+자료로 규칙을 배우는 프로그램을 만듭니다.
+
+- 이런 하루: 틀린 예측을 모아 원인을 찾고, 부족한 자료를 보탠 뒤 다시 평가합니다.
+- 잘 맞는 사람: 정답이 하나가 아닌 문제를 실험으로 풀어 가는 것이 좋다면 잘 맞을 수 있습니다.
+- 자주 쓰는 기술: Python, scikit-learn, PyTorch, 선형대수
+- 이어지는 과목: 수학, 확률과 통계, 정보
+- 늘 묻는 질문: 이 모델은 어떤 경우에 틀릴까?
+- 관련 단원: 07 최근 개발 동향과 학습 순서
+
+## 데이터베이스 관리자
+
+자료를 안전하게 보관하고 빠르게 찾게 합니다.
+
+- 이런 하루: 느린 조회를 찾아 고치고, 지워진 자료를 되살릴 수 있는지 복구 연습을 합니다.
+- 잘 맞는 사람: 자료를 기준에 맞게 정리해 두어야 마음이 편하다면 잘 맞을 수 있습니다.
+- 자주 쓰는 기술: SQL, PostgreSQL, 백업과 복구
+- 이어지는 과목: 정보, 수학
+- 늘 묻는 질문: 어제 상태로 되돌릴 수 있을까?
+- 관련 단원: 06 학교 급식 서비스의 구조
+
+## 클라우드 엔지니어
+
+서비스가 멈추지 않도록 서버를 운영합니다.
+
+- 이런 하루: 사용자가 몰리는 날을 대비해 서버를 늘리고, 비용과 오류 비율을 지켜봅니다.
+- 잘 맞는 사람: 뒤에서 모두가 쓰는 것을 든든하게 받쳐 주고 싶다면 잘 맞을 수 있습니다.
+- 자주 쓰는 기술: Linux, Docker, AWS, 네트워크
+- 이어지는 과목: 정보, 수학
+- 늘 묻는 질문: 새벽에 서버가 멈추면 누가 어떻게 알게 될까?
+- 관련 단원: 05 무료 실습과 유료 운영의 차이
+
+## 정보 보안 전문가
+
+공격자의 눈으로 약한 곳을 찾아 막습니다.
+
+- 이런 하루: 허락받은 범위 안에서 시스템을 점검하고, 발견한 문제와 고칠 방법을 보고서로 씁니다.
+- 잘 맞는 사람: 규칙의 빈틈이 눈에 잘 띄고, 그것을 책임 있게 다룰 수 있다면 잘 맞을 수 있습니다.
+- 자주 쓰는 기술: 네트워크, Linux, Python, 암호의 원리
+- 이어지는 과목: 정보, 수학, 정보 윤리
+- 늘 묻는 질문: 이 정보가 새어 나가면 누가 피해를 볼까?
+- 관련 단원: 06 학교 급식 서비스의 구조
+
+## QA 엔지니어
+
+사용자보다 먼저 문제를 찾아냅니다.
+
+- 이런 하루: 오류가 나는 순서를 누구나 따라 할 수 있게 적고, 같은 오류가 돌아오지 않도록 자동 검사를 남깁니다.
+- 잘 맞는 사람: 이상한 값을 넣어 보고 싶은 마음이 든다면 잘 맞을 수 있습니다.
+- 자주 쓰는 기술: 테스트 설계, unittest, pytest, GitHub Actions
+- 이어지는 과목: 정보, 국어
+- 늘 묻는 질문: 아무도 시험해 보지 않은 경우는 무엇일까?
+- 관련 단원: 07 최근 개발 동향과 학습 순서
+
+## 게임 개발자
+
+규칙과 움직임으로 재미를 만듭니다.
+
+- 이런 하루: 점프 높이를 조금씩 바꿔 가며 손맛을 맞추고, 느린 기기에서도 끊기지 않게 다듬습니다.
+- 잘 맞는 사람: 게임을 하다가 나라면 이렇게 바꾸겠다고 자주 생각한다면 잘 맞을 수 있습니다.
+- 자주 쓰는 기술: C#, C++, Unity, Unreal Engine, Godot
+- 이어지는 과목: 물리학, 수학, 정보, 미술
+- 늘 묻는 질문: 처음 하는 사람이 어디에서 포기할까?
+- 관련 단원: 02 목표에 맞는 언어와 도구
+
+## 임베디드 개발자
+
+기계 안에서 움직이는 프로그램을 만듭니다.
+
+- 이런 하루: 센서 값이 튀는 원인을 찾고, 배터리가 오래가도록 필요한 때만 깨어나게 합니다.
+- 잘 맞는 사람: 코드로 실제 물건이 움직이는 순간이 가장 신난다면 잘 맞을 수 있습니다.
+- 자주 쓰는 기술: C, C++, MicroPython, Arduino
+- 이어지는 과목: 물리학, 정보
+- 늘 묻는 질문: 전원이 갑자기 꺼졌다 켜져도 안전할까?
+- 관련 단원: 02 목표에 맞는 언어와 도구
+
+
+# 11　개발 도구 시작하기
+
+코드를 배우기 전에 막히는 곳은 대부분 설치와 실행입니다. 학교 컴퓨터(Windows)를 기준으로 순서대로 따라 해 보세요. 설치 권한이 없다면 이 사이트의 코드 칸에서 바로 실행할 수 있습니다.
+
+## 1. 준비물 네 가지
+
+| 도구 | 하는 일 | 받는 곳 | 확인할 것 |
+| --- | --- | --- | --- |
+| Python | 파이썬 코드를 실행한다 | [python.org](https://www.python.org/downloads/) | 설치 첫 화면에서 Add python.exe to PATH를 선택 |
+| VS Code | 코드를 쓰고 오류를 찾는다 | [code.visualstudio.com](https://code.visualstudio.com/) | 확장에서 Python(Microsoft)을 설치 |
+| Git | 바뀐 내용을 기록한다 | [git-scm.com](https://git-scm.com/downloads) | 잘 모르는 선택지는 기본값 그대로 |
+| GitHub 계정 | 기록을 올려 함께 본다 | [github.com](https://github.com/) | 2단계 인증을 켜고, 비밀번호는 다른 곳과 다르게 |
+
+## 2. 터미널에서 파일 실행하기
+
+터미널은 글자로 컴퓨터에 일을 시키는 창입니다. VS Code 위쪽 메뉴의 터미널에서 새 터미널을 엽니다.
+
+| 하고 싶은 일 | 명령 | 기억할 점 |
+| --- | --- | --- |
+| 지금 있는 폴더의 파일 보기 | `dir` (맥·리눅스는 `ls`) | 실행하려는 파일이 보여야 한다 |
+| 폴더로 들어가기 | `cd 폴더이름` | 이름에 띄어쓰기가 있으면 큰따옴표로 묶는다 |
+| 한 단계 위로 가기 | `cd ..` | 점 두 개는 위 폴더라는 뜻 |
+| 파이썬 파일 실행 | `python 01.py` | 안 되면 `py 01.py` |
+| 실행 멈추기 | `Ctrl + C` | 끝나지 않는 반복문도 멈춘다 |
+| 앞에서 쓴 명령 다시 쓰기 | 위쪽 화살표 키 | 길게 다시 치지 않아도 된다 |
+
+## 3. Git으로 첫 기록 남기기
+
+처음 한 번만 이름과 메일을 등록합니다. 공개 저장소에 올리면 이 메일이 보일 수 있으니, GitHub 설정의 메일 메뉴에서 알려 주는 noreply 주소를 쓰는 것이 좋습니다.
+
+```bash
+git config --global user.name "내 별명"
+git config --global user.email "GitHub이 알려 준 noreply 주소"
+```
+
+그다음부터는 세 단계를 되풀이합니다.
+
+```bash
+git init                      # 이 폴더의 기록을 시작한다 (폴더마다 한 번)
+git add 01.py                 # 이번 기록에 넣을 파일을 고른다
+git commit -m "신청 규칙 추가"  # 설명과 함께 기록한다
+```
+
+| 상황 | 명령 |
+| --- | --- |
+| 무엇이 바뀌었는지 궁금하다 | `git status`, `git diff` |
+| 지금까지의 기록을 본다 | `git log --oneline` |
+| 아직 기록하지 않은 수정을 버린다 (되살릴 수 없음) | `git restore 01.py` |
+| 이미 공유한 기록을 취소한다 | `git revert 기록번호` |
+| 새 기능을 따로 시험한다 | `git switch -c 새이름` |
+
+**올리면 안 되는 것** — 비밀번호, API 키, 친구의 개인정보. 한 번 올린 키는 파일을 지워도 기록에 남습니다. 키를 바로 폐기하고 새로 발급받아야 합니다.
+
+## 4. 오류 메시지 읽는 법
+
+빨간 글자가 나오면 **맨 아래 줄**부터 읽습니다. 그 줄에 오류의 종류와 이유가 있고, 바로 위에 파일 이름과 줄 번호가 있습니다.
+
+```python
+prices = {"김밥": 3000}
+print(prices["라면"])
+```
+
+| 오류 | 뜻 | 먼저 확인할 것 |
+| --- | --- | --- |
+| `SyntaxError` | 문법에 맞지 않는다 | 괄호, 따옴표, 콜론(:)이 빠졌는지. 바로 윗줄도 본다 |
+| `IndentationError` | 들여쓰기가 맞지 않는다 | 탭과 띄어쓰기를 섞어 쓰지 않았는지 |
+| `NameError` | 그런 이름이 없다 | 철자, 대문자와 소문자, 만들기 전에 쓰지 않았는지 |
+| `TypeError` | 종류가 맞지 않는다 | `input()`으로 받은 값은 글자. 계산하려면 `int()`로 바꾼다 |
+| `ValueError` | 종류는 맞지만 값이 이상하다 | `int("열")`처럼 바꿀 수 없는 값인지 |
+| `IndexError` | 그 번호의 칸이 없다 | 번호는 0부터, 마지막은 길이보다 1 작다 |
+| `KeyError` | 딕셔너리에 그 열쇠가 없다 | `in`으로 먼저 확인하거나 `get`을 쓴다 |
+| `ZeroDivisionError` | 0으로 나누었다 | 자료가 비어 있을 때를 처리했는지 |
+| `FileNotFoundError` | 파일을 찾지 못했다 | 터미널이 그 파일이 있는 폴더에 있는지 |
+| `ModuleNotFoundError` | 가져올 도구가 없다 | 이름이 맞는지, 설치했는지. 내 파일 이름이 `random.py`처럼 도구와 같지 않은지 |
+
+## 5. 막혔을 때의 순서
+
+1. 오류의 마지막 줄을 소리 내어 읽고 내 말로 바꿔 봅니다.
+2. 문제가 생기는 가장 짧은 코드만 남깁니다. 줄이다가 원인을 찾는 일이 많습니다.
+3. 값을 추측하지 말고 `print`로 직접 확인합니다.
+4. 공식 문서에서 쓰려는 함수의 예제를 봅니다.
+5. 그래도 안 되면 묻습니다. 하려던 일, 넣은 값, 기대한 결과, 실제 결과를 함께 적습니다.
+
+## 6. AI에게 질문하는 법
+
+AI의 답은 그럴듯하지만 틀릴 수 있습니다. 답을 받는 데서 끝내지 말고 확인하는 데까지 해야 내 실력이 됩니다.
+
+```
+[상황] 고등학교 정보 시간에 동아리 신청 프로그램을 만들고 있어요.
+[코드] (문제가 생기는 부분만, 개인정보와 키는 지우고)
+[기대] 정원이 2명이면 세 번째 학생은 "마감"이 나와야 해요.
+[실제] 세 번째 학생도 "접수"가 나와요.
+[부탁] 정답 코드를 바로 주지 말고, 어디를 확인하면 되는지 힌트부터 알려 주세요.
+```
+
+- 받은 코드를 한 줄씩 설명할 수 없으면 아직 제출하지 않습니다.
+- 정상 값, 경계 값, 잘못된 값을 넣어 직접 실행합니다.
+- 학교와 수업의 AI 사용 규칙을 먼저 확인하고, 도움받은 부분을 기록합니다.
+
+## 7. README 틀
+
+프로젝트를 처음 보는 사람이 읽는 설명서입니다. 복사해서 괄호 안을 채우세요.
+
+```
+# (프로젝트 이름)
+
+(누가 어떤 불편을 겪고 있어서 만들었는지 한두 문장)
+
+## 실행 방법
+1. Python 3.10 이상을 설치합니다.
+2. python (파일 이름).py 를 실행합니다.
+
+## 할 수 있는 일
+- (기능 1)
+- (기능 2)
+
+## 내가 맡은 일
+- (직접 만든 부분)
+
+## 확인한 결과
+| 넣은 값 | 기대한 결과 | 실제 결과 |
+| --- | --- | --- |
+| (정상 값) | | |
+| (경계 값) | | |
+| (잘못된 값) | | |
+
+## 아직 못 한 것
+- (한계와 다음 계획)
+
+## AI 사용 기록
+- (물어본 것, 받아들인 것, 직접 고친 것)
+```
+
+## 8. 버그 보고서 틀
+
+```
+제목: (어떤 조건에서 무엇이 잘못되는지)
+
+환경: (기기, 브라우저, 버전)
+순서:
+1.
+2.
+3.
+기대한 결과:
+실제 결과:
+얼마나 자주: (항상 / 가끔 / 한 번)
+화면 사진: (개인정보는 가리기)
+```
+
+## 9. 더 공부할 곳
+
+| 곳 | 이럴 때 |
+| --- | --- |
+| [파이썬 자습서](https://docs.python.org/ko/3/tutorial/) | 문법을 공식 문서로 확인할 때 |
+| [MDN 웹 개발 학습하기](https://developer.mozilla.org/ko/docs/Learn/Skills) | HTML, CSS, JavaScript를 차례로 배울 때 |
+| [Pro Git 한국어판](https://git-scm.com/book/ko/v2) | Git의 원리와 명령을 자세히 볼 때 |
+| [프로그래머스 코딩 테스트 연습](https://school.programmers.co.kr/learn/challenges) | 알고리즘 문제를 풀 때 |
+| [커리어넷](https://www.career.go.kr/) | 직업 정보와 진로 상담, 공식 진로 검사가 필요할 때 |
+| [teacher.wikidocs.net](https://teacher.wikidocs.net/) | 정보 수업 자료를 더 볼 때 |
+
+
+# 12　용어 사전
+
+## 웹
+
+| 용어 | 뜻 | 예시 |
+| --- | --- | --- |
+| API | 프로그램끼리 요청과 답을 주고받는 약속 | 급식 앱 화면이 서버에 12월 18일 메뉴를 달라고 하는 주소와 형식 |
+| HTTP | 브라우저와 서버가 주고받는 규칙 | 주소창에 주소를 넣으면 GET 요청이 나간다 |
+| 상태 코드 | 요청 결과를 알려 주는 세 자리 숫자 | 200 성공, 400 잘못된 요청, 404 찾지 못함, 500 서버 오류 |
+| 프론트엔드 | 사용자가 직접 보고 누르는 부분 | 검색창, 버튼, 결과 목록 |
+| 백엔드 | 보이지 않는 곳에서 규칙을 처리하고 자료를 다루는 부분 | 정원이 남았는지 확인하고 신청을 저장 |
+| 반응형 디자인 | 화면 크기에 맞춰 배치가 바뀌는 설계 | 컴퓨터에서는 두 줄, 휴대폰에서는 한 줄 |
+| 접근성 | 장애나 환경에 상관없이 누구나 쓸 수 있는 정도 | 키보드만으로 신청을 끝낼 수 있는가 |
+| 렌더링 | 자료를 화면 모양으로 그리는 일 | 할 일 배열을 목록으로 그리기 |
+| 쿠키 | 브라우저에 저장해 두고 요청마다 함께 보내는 작은 정보 | 로그인한 상태를 기억 |
+
+## 코드
+
+| 용어 | 뜻 | 예시 |
+| --- | --- | --- |
+| 변수 | 값에 붙인 이름 | names = ["A"] |
+| 함수 | 하는 일에 이름을 붙여 다시 쓰는 코드 묶음 | join(names, student, limit) |
+| 매개변수 | 함수가 받을 값의 이름 | join의 names, student, limit |
+| 반환값 | 함수가 일을 마치고 돌려주는 값 | return "접수" |
+| 클래스 | 자료와 그 자료를 다루는 함수를 묶은 설계도 | Club 클래스로 로봇반, 밴드부를 각각 만든다 |
+| 라이브러리 | 필요한 기능을 가져다 쓰는 코드 모음 | pandas로 표 자료 다루기 |
+| 프레임워크 | 프로그램의 뼈대와 흐름을 미리 정해 둔 틀 | FastAPI로 서버 만들기 |
+| 디버깅 | 오류의 원인을 찾아 고치는 일 | 값을 print로 확인하며 범위를 좁힌다 |
+| 리팩터링 | 하는 일은 그대로 두고 코드를 읽기 좋게 고치는 일 | 긴 코드를 함수로 나누기 |
+| 의사코드 | 실행하지 않고 생각을 정리하려고 쓰는 코드 비슷한 글 | 남은 자리가 0이면 마감을 반환 |
+| 예외 처리 | 오류가 날 수 있는 상황을 미리 준비하는 일 | try와 except |
+
+## 알고리즘
+
+| 용어 | 뜻 | 예시 |
+| --- | --- | --- |
+| 알고리즘 | 문제를 푸는 순서와 방법 | 가까운 곳부터 넓혀 가며 길 찾기 |
+| 시간 복잡도 | 자료가 늘 때 걸리는 시간이 얼마나 느는지 나타내는 방법 | 자료가 두 배일 때 시간도 두 배면 O(n) |
+| 자료구조 | 자료를 쓰기 좋게 담는 방법 | 리스트, 딕셔너리, 큐 |
+| 그래프 | 점과 점을 잇는 선으로 관계를 나타낸 구조 | 장소와 길, 사람과 친구 관계 |
+
+## 테스트
+
+| 용어 | 뜻 | 예시 |
+| --- | --- | --- |
+| 경계값 | 규칙이 바뀌는 자리의 값 | 10,000원 이상 할인이면 9999, 10000, 10001 |
+| 단위 테스트 | 함수 하나처럼 작은 부분을 따로 검사하는 일 | pay(10000)이 9000인지 확인 |
+| 재현 | 문제가 생기는 상황을 똑같이 다시 만드는 일 | 화면을 돌린 뒤 예약 버튼을 두 번 누르기 |
+| 회귀 | 고쳤던 문제가 다시 생기는 일 | 자동 검사를 남겨 막는다 |
+| CI/CD | 코드를 합칠 때마다 검사하고 배포하는 과정을 자동으로 하는 것 | GitHub Actions |
+
+## 협업
+
+| 용어 | 뜻 | 예시 |
+| --- | --- | --- |
+| Git | 바뀐 내용을 기록하고 되돌리는 도구 | 내 컴퓨터에서도 쓸 수 있다 |
+| 저장소 | 프로젝트의 파일과 기록을 모아 둔 곳 | 이 사이트의 GitHub 저장소 |
+| 커밋 | 바뀐 내용을 설명과 함께 남긴 기록 하나 | 신청 규칙 추가 |
+| 브랜치 | 원래 코드를 두고 따로 작업하는 갈래 | 새 기능을 시험할 때 |
+| 풀 리퀘스트 | 내 변경을 합쳐 달라고 보내는 요청 | 팀원이 읽고 의견을 남긴 뒤 합친다 |
+| 코드 리뷰 | 다른 사람의 코드를 읽고 의견을 나누는 일 | 이 조건이 0명일 때도 맞을까요? |
+| 오픈 소스 | 누구나 조건에 따라 보고 고쳐 쓸 수 있게 공개한 코드 | 쓰기 전에 라이선스를 확인한다 |
+| 라이선스 | 코드나 자료를 어떤 조건으로 쓸 수 있는지 정한 약속 | MIT, GPL |
+
+## 데이터
+
+| 용어 | 뜻 | 예시 |
+| --- | --- | --- |
+| 데이터베이스 | 자료를 모아 저장하고 조건에 맞게 찾는 프로그램 | PostgreSQL, SQLite |
+| SQL | 데이터베이스에 묻고 답을 받는 언어 | SELECT menu FROM meals |
+| 기본 키 | 표에서 한 줄을 구분하는 값 | 급식표의 날짜 |
+| 트랜잭션 | 모두 성공하거나 모두 취소되어야 하는 작업 묶음 | 자리 줄이기와 예약 저장 |
+| 인덱스 | 빨리 찾도록 따로 만들어 둔 목록 | 책 뒤의 찾아보기 |
+| 이상값 | 다른 값과 크게 떨어진 값 | 기온 자료의 99.9도 |
+| 표본 편향 | 한쪽으로 치우친 자료를 모아 생기는 오류 | 학교 도서관에서만 독서 시간을 조사 |
+
+## AI
+
+| 용어 | 뜻 | 예시 |
+| --- | --- | --- |
+| 머신러닝 | 규칙을 직접 쓰지 않고 자료에서 배우게 하는 방법 | 무게와 당도로 과일 구분하기 |
+| 학습용 자료와 평가용 자료 | 배우는 데 쓰는 자료와 실력을 재는 자료 | 연습 문제와 시험 문제를 나누는 것과 같다 |
+| 과적합 | 배운 자료만 외워 새로운 자료에서 틀리는 상태 | 기출은 만점, 새 문제는 0점 |
+| 임베딩 | 뜻이 비슷하면 가까워지도록 말을 숫자로 바꾼 것 | 밥과 급식이 가까운 위치에 놓인다 |
+| 환각 | AI가 사실이 아닌 내용을 그럴듯하게 말하는 현상 | 없는 함수 이름을 알려 준다 |
+| 프롬프트 | AI에게 주는 지시나 질문 | 상황, 코드, 기대, 실제, 부탁 |
+
+## 운영
+
+| 용어 | 뜻 | 예시 |
+| --- | --- | --- |
+| 서버 | 요청을 받아 답을 보내는 컴퓨터나 프로그램 | 급식 메뉴를 보내 주는 프로그램 |
+| 클라우드 | 인터넷으로 빌려 쓰는 서버와 저장 공간 | AWS, Azure |
+| 배포 | 만든 프로그램을 사람들이 쓸 수 있게 내놓는 일 | GitHub Pages에 올리기 |
+| 컨테이너 | 프로그램과 필요한 환경을 함께 담은 상자 | Docker |
+| 로그 | 프로그램이 남기는 기록 | 09:01:09 GET /meals 500 |
+| 확장성 | 사용자가 늘어도 버틸 수 있는 정도 | 30명에서 1,000명으로 늘었을 때 |
+| 멱등성 | 같은 일을 여러 번 해도 결과가 한 번 한 것과 같은 성질 | 예약 버튼을 두 번 눌러도 예약 한 건 |
+
+## 보안
+
+| 용어 | 뜻 | 예시 |
+| --- | --- | --- |
+| 해시 | 내용으로 계산한 고정된 길이의 값 | 한 글자만 달라도 전혀 다른 값이 된다 |
+| 암호화 | 열쇠가 있어야 읽을 수 있게 바꾸는 일 | 해시와 달리 열쇠로 되돌릴 수 있다 |
+| 인증과 인가 | 누구인지 확인하는 일과 무엇을 해도 되는지 정하는 일 | 로그인은 인증, 관리자만 삭제하는 것은 인가 |
+| SQL 삽입 공격 | 입력칸에 SQL 조각을 넣어 데이터베이스를 속이는 공격 | 물음표 자리에 값을 따로 넘겨 막는다 |
+| API 키 | 서비스를 쓸 자격을 증명하는 비밀 글자 | 코드에 적어 공개 저장소에 올리지 않는다 |
+
+## 저자 연락처
+
+김동균(nabilera1@naver.com)  
+웹사이트 : [teacher.wikidocs.net](https://teacher.wikidocs.net/)  
+블로그 : [blog.naver.com/nabilera1](https://blog.naver.com/nabilera1)

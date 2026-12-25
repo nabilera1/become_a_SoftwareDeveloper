@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>별 받기 게임 | 개발자의 첫 프로젝트</title>
+<meta name="description" content="입력, 움직임 계산, 그리기를 되풀이하는 게임의 뼈대입니다. 화살표 키나 화면 누르기로 바구니를 움직입니다.">
+<meta property="og:title" content="별 받기 게임 | 개발자의 첫 프로젝트">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://nabilera1.github.io/become_a_SoftwareDeveloper/docs/preview.jpg">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>(function(){var t;try{t=localStorage.getItem('dev-theme')}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')})()</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="lesson">
+<header class="top"><div class="wrap">
+<a class="logo" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#FF8A3D"/><path d="M12 10L6 16L12 22M20 10L26 16L20 22" fill="none" stroke="#1B1A2E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>개발자의 첫 프로젝트</a>
+<button class="menu-btn" type="button" aria-expanded="false">메뉴</button>
+<nav class="menu" aria-label="주 메뉴"><a href="index.html#course">수업</a><a href="lab.html" class=on aria-current=page>코드 실험실</a><a href="jobs.html">직무 사전</a><a href="finder.html">적성 찾기</a><a href="tools.html">도구 시작하기</a><a href="glossary.html">용어 사전</a><a href="career.html">포트폴리오</a></nav>
+<button class="theme-btn" type="button" aria-label="밝은 화면과 어두운 화면 바꾸기" title="밝은 화면/어두운 화면"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg></button>
+</div></header>
+<main>
+<div class="wrap doc"><p class="crumb"><a href="lab.html">코드 실험실</a></p>
+<h1>별 받기 게임</h1>
+<p class="lead">입력, 움직임 계산, 그리기를 되풀이하는 게임의 뼈대입니다. 화살표 키나 화면 누르기로 바구니를 움직입니다.</p>
+<dl class="facts"><div><dt>관련 직무</dt><dd><a href="jobs.html#game">게임 개발자</a></dd></div><div><dt>난이도</dt><dd>심화</dd></div><div><dt>배우는 것</dt><dd>게임 루프, 충돌 판정, 시간 간격</dd></div><div><dt>먼저 볼 단원</dt><dd><a href="07.html">07 최근 개발 동향과 학습 순서</a></dd></div></dl>
+<h2>실행하기</h2><p>결과를 먼저 예상한 뒤 실행하세요.</p><div class="cell" data-lang="html" data-file="catch_star.html">
+<div class="cell-head"><b>catch_star.html</b><button class="btn small run" type="button">실행</button><button class="btn small ghost reset" type="button">처음 코드로</button><button class="btn small ghost copy" type="button">복사</button><a class="btn small ghost" href="../examples/lab/catch_star.html" download>내려받기</a></div>
+<div class="ed"><pre aria-hidden="true"></pre><textarea rows="96" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="catch_star.html 코드. 탭 키는 들여쓰기이며, Esc를 누른 뒤 탭을 누르면 다음 칸으로 갑니다.">
+&lt;!doctype html&gt;
+&lt;!-- 별 받기 게임 - 게임 루프와 충돌 판정 [게임]
+     게임은 &#x27;입력 -&gt; 움직임 계산 -&gt; 그리기&#x27;를 1초에 수십 번 되풀이합니다.
+     왼쪽, 오른쪽 화살표 키나 화면을 눌러 바구니를 움직이세요. --&gt;
+&lt;html lang=&quot;ko&quot;&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;별 받기&lt;/title&gt;
+&lt;style&gt;
+  body { font: 16px/1.5 sans-serif; text-align: center; margin: 12px; color: #1b1a2e }
+  canvas { background: #1b1f4b; max-width: 100%; touch-action: none; border-radius: 8px }
+  button { font: inherit; padding: 8px 16px }
+&lt;/style&gt;
+
+&lt;p id=&quot;info&quot; aria-live=&quot;polite&quot;&gt;시작 버튼을 누르세요.&lt;/p&gt;
+&lt;canvas id=&quot;game&quot; width=&quot;360&quot; height=&quot;320&quot; tabindex=&quot;0&quot; aria-label=&quot;별 받기 게임 화면&quot;&gt;&lt;/canvas&gt;
+&lt;p&gt;&lt;button id=&quot;start&quot;&gt;시작&lt;/button&gt;&lt;/p&gt;
+
+&lt;script&gt;
+const canvas = document.querySelector(&quot;#game&quot;);
+const pen = canvas.getContext(&quot;2d&quot;);
+const info = document.querySelector(&quot;#info&quot;);
+
+// 바꿔 보기 좋은 값
+const BASKET_SPEED = 260;     // 바구니가 1초에 움직이는 거리(점)
+const START_SPEED = 110;      // 별이 1초에 떨어지는 거리
+const LIVES = 3;
+
+let basket, star, score, lives, playing = false, last = 0;
+const pressed = new Set();    // 지금 눌려 있는 키
+
+function newStar() {
+  return { x: 15 + Math.random() * (canvas.width - 30), y: -15, r: 11,
+           speed: START_SPEED + score * 8 };      // 점수가 오를수록 빨라진다
+}
+
+// 네모(바구니)와 별이 겹쳤는지: 가로와 세로를 각각 확인한다
+function hit(box, ball) {
+  return ball.x + ball.r &gt; box.x &amp;&amp; ball.x - ball.r &lt; box.x + box.w &amp;&amp;
+         ball.y + ball.r &gt; box.y &amp;&amp; ball.y - ball.r &lt; box.y + box.h;
+}
+
+function move(dt) {
+  if (pressed.has(&quot;ArrowLeft&quot;)) basket.x -= BASKET_SPEED * dt;
+  if (pressed.has(&quot;ArrowRight&quot;)) basket.x += BASKET_SPEED * dt;
+  basket.x = Math.max(0, Math.min(canvas.width - basket.w, basket.x));   // 화면 밖으로 못 나가게
+
+  star.y += star.speed * dt;
+  if (hit(basket, star)) { score++; star = newStar(); }
+  else if (star.y - star.r &gt; canvas.height) { lives--; star = newStar(); }
+  if (lives === 0) {
+    playing = false;
+    info.textContent = `끝! 받은 별 ${score}개`;
+  }
+}
+
+function draw() {
+  pen.clearRect(0, 0, canvas.width, canvas.height);
+  pen.fillStyle = &quot;#ff8a3d&quot;;
+  pen.fillRect(basket.x, basket.y, basket.w, basket.h);
+  pen.fillStyle = &quot;#ffd84a&quot;;
+  pen.beginPath();
+  for (let i = 0; i &lt; 10; i++) {                    // 긴 꼭짓점과 짧은 꼭짓점을 번갈아 찍는다
+    const r = i % 2 ? star.r / 2 : star.r, a = Math.PI * i / 5 - Math.PI / 2;
+    pen.lineTo(star.x + r * Math.cos(a), star.y + r * Math.sin(a));
+  }
+  pen.fill();
+  if (playing) info.textContent = `별 ${score}개, 남은 기회 ${lives}번`;
+}
+
+function loop(now) {
+  // dt = 지난 화면부터 흐른 시간(초). 빠른 컴퓨터와 느린 컴퓨터에서 속도가 같아진다
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  move(dt);
+  draw();
+  if (playing) requestAnimationFrame(loop);
+}
+
+document.querySelector(&quot;#start&quot;).onclick = () =&gt; {
+  score = 0; lives = LIVES;
+  basket = { x: 145, y: 290, w: 70, h: 16 };
+  star = newStar();
+  canvas.focus();
+  if (!playing) { playing = true; last = performance.now(); requestAnimationFrame(loop); }
+};
+canvas.onkeydown = (e) =&gt; { if (e.key.startsWith(&quot;Arrow&quot;)) { pressed.add(e.key); e.preventDefault(); } };
+canvas.onkeyup = (e) =&gt; pressed.delete(e.key);
+canvas.onblur = () =&gt; pressed.clear();
+canvas.onpointerdown = canvas.onpointermove = (e) =&gt; {
+  if (!playing || (e.type === &quot;pointermove&quot; &amp;&amp; !e.buttons)) return;
+  const box = canvas.getBoundingClientRect();
+  basket.x = (e.clientX - box.left) * canvas.width / box.width - basket.w / 2;
+};
+&lt;/script&gt;
+&lt;/html&gt;</textarea></div>
+<div class="out" aria-live="polite" hidden></div>
+</div>
+<h2>코드에서 눈여겨볼 곳</h2><ul><li>loop는 화면을 새로 그릴 때마다 불립니다. 속도에 dt를 곱해 어떤 컴퓨터에서도 같은 빠르기가 됩니다.</li><li>hit는 가로로 겹치는지와 세로로 겹치는지를 모두 확인합니다.</li><li>어려움은 newStar의 speed 한 줄에서 정해집니다. 규칙 값을 위쪽에 모아 두면 조절하기 쉽습니다.</li></ul>
+<h2>바꿔 보기</h2><ul class="mission"><li><b>기본</b> 바구니 너비와 기회 횟수를 바꿔 난이도를 조절하세요.</li><li><b>응용</b> 받으면 안 되는 폭탄을 추가하세요.</li><li><b>심화</b> 최고 점수를 보여 주고, 친구 세 명에게 해 보게 한 뒤 어려움을 조절한 근거를 적으세요.</li></ul>
+<h2>생각해 보기</h2><article class="q"><h3>dt를 곱하지 않고 매번 2점씩 움직이면 어떤 일이 생길까요?</h3><details><summary>예시 답안</summary><p>화면을 1초에 60번 그리는 기기와 120번 그리는 기기에서 게임 속도가 두 배 차이 납니다.</p></details></article>
+<nav class="pager" aria-label="다른 예제"><a href="code-focus-timer.html">공부 타이머</a><a href="code-meal-server.html">급식 서비스 완성하기</a></nav></div>
+</main>
+<footer class="foot"><div class="wrap"><div>김동균(nabilera1@naver.com)<br>웹사이트 : <a href="https://teacher.wikidocs.net/">teacher.wikidocs.net</a><br>블로그 : <a href="https://blog.naver.com/nabilera1">blog.naver.com/nabilera1</a></div><div class="foot-links"><a href="https://github.com/nabilera1/become_a_SoftwareDeveloper">깃허브 저장소</a><a href="https://github.com/nabilera1/become_a_SoftwareDeveloper/archive/refs/heads/main.zip">전체 자료 내려받기(zip)</a></div></div></footer>
+<script src="site.js"></script>
+<script src="vendor/highlight.min.js"></script>
+<script src="run.js"></script>
+</body>
+</html>

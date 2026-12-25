@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>개발 도구 시작하기 | 개발자의 첫 프로젝트</title>
+<meta name="description" content="설치, 터미널, Git, 오류 메시지 읽기, README와 버그 보고서 틀">
+<meta property="og:title" content="개발 도구 시작하기 | 개발자의 첫 프로젝트">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://nabilera1.github.io/become_a_SoftwareDeveloper/docs/preview.jpg">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>(function(){var t;try{t=localStorage.getItem('dev-theme')}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')})()</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page">
+<header class="top"><div class="wrap">
+<a class="logo" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#FF8A3D"/><path d="M12 10L6 16L12 22M20 10L26 16L20 22" fill="none" stroke="#1B1A2E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>개발자의 첫 프로젝트</a>
+<button class="menu-btn" type="button" aria-expanded="false">메뉴</button>
+<nav class="menu" aria-label="주 메뉴"><a href="index.html#course">수업</a><a href="lab.html">코드 실험실</a><a href="jobs.html">직무 사전</a><a href="finder.html">적성 찾기</a><a href="tools.html" class=on aria-current=page>도구 시작하기</a><a href="glossary.html">용어 사전</a><a href="career.html">포트폴리오</a></nav>
+<button class="theme-btn" type="button" aria-label="밝은 화면과 어두운 화면 바꾸기" title="밝은 화면/어두운 화면"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg></button>
+</div></header>
+<main>
+<div class="wrap doc copyable"><h1 id="개발-도구-시작하기">개발 도구 시작하기</h1><nav class="jump" aria-label="이 쪽의 내용"><a href="#1-준비물-네-가지">1. 준비물 네 가지</a><a href="#2-터미널에서-파일-실행하기">2. 터미널에서 파일 실행하기</a><a href="#3-git으로-첫-기록-남기기">3. Git으로 첫 기록 남기기</a><a href="#4-오류-메시지-읽는-법">4. 오류 메시지 읽는 법</a><a href="#5-막혔을-때의-순서">5. 막혔을 때의 순서</a><a href="#6-ai에게-질문하는-법">6. AI에게 질문하는 법</a><a href="#7-readme-틀">7. README 틀</a><a href="#8-버그-보고서-틀">8. 버그 보고서 틀</a><a href="#9-더-공부할-곳">9. 더 공부할 곳</a></nav>
+<p>코드를 배우기 전에 막히는 곳은 대부분 설치와 실행입니다. 학교 컴퓨터(Windows)를 기준으로 순서대로 따라 해 보세요. 설치 권한이 없다면 이 사이트의 코드 칸에서 바로 실행할 수 있습니다.</p>
+<h2 id="1-준비물-네-가지">1. 준비물 네 가지</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>도구</th>
+<th>하는 일</th>
+<th>받는 곳</th>
+<th>확인할 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Python</td>
+<td>파이썬 코드를 실행한다</td>
+<td><a href="https://www.python.org/downloads/">python.org</a></td>
+<td>설치 첫 화면에서 Add python.exe to PATH를 선택</td>
+</tr>
+<tr>
+<td>VS Code</td>
+<td>코드를 쓰고 오류를 찾는다</td>
+<td><a href="https://code.visualstudio.com/">code.visualstudio.com</a></td>
+<td>확장에서 Python(Microsoft)을 설치</td>
+</tr>
+<tr>
+<td>Git</td>
+<td>바뀐 내용을 기록한다</td>
+<td><a href="https://git-scm.com/downloads">git-scm.com</a></td>
+<td>잘 모르는 선택지는 기본값 그대로</td>
+</tr>
+<tr>
+<td>GitHub 계정</td>
+<td>기록을 올려 함께 본다</td>
+<td><a href="https://github.com/">github.com</a></td>
+<td>2단계 인증을 켜고, 비밀번호는 다른 곳과 다르게</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-터미널에서-파일-실행하기">2. 터미널에서 파일 실행하기</h2>
+<p>터미널은 글자로 컴퓨터에 일을 시키는 창입니다. VS Code 위쪽 메뉴의 터미널에서 새 터미널을 엽니다.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>하고 싶은 일</th>
+<th>명령</th>
+<th>기억할 점</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>지금 있는 폴더의 파일 보기</td>
+<td><code>dir</code> (맥·리눅스는 <code>ls</code>)</td>
+<td>실행하려는 파일이 보여야 한다</td>
+</tr>
+<tr>
+<td>폴더로 들어가기</td>
+<td><code>cd 폴더이름</code></td>
+<td>이름에 띄어쓰기가 있으면 큰따옴표로 묶는다</td>
+</tr>
+<tr>
+<td>한 단계 위로 가기</td>
+<td><code>cd ..</code></td>
+<td>점 두 개는 위 폴더라는 뜻</td>
+</tr>
+<tr>
+<td>파이썬 파일 실행</td>
+<td><code>python 01.py</code></td>
+<td>안 되면 <code>py 01.py</code></td>
+</tr>
+<tr>
+<td>실행 멈추기</td>
+<td><code>Ctrl + C</code></td>
+<td>끝나지 않는 반복문도 멈춘다</td>
+</tr>
+<tr>
+<td>앞에서 쓴 명령 다시 쓰기</td>
+<td>위쪽 화살표 키</td>
+<td>길게 다시 치지 않아도 된다</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-git으로-첫-기록-남기기">3. Git으로 첫 기록 남기기</h2>
+<p>처음 한 번만 이름과 메일을 등록합니다. 공개 저장소에 올리면 이 메일이 보일 수 있으니, GitHub 설정의 메일 메뉴에서 알려 주는 noreply 주소를 쓰는 것이 좋습니다.</p>
+<pre><code class="language-bash">git config --global user.name &quot;내 별명&quot;
+git config --global user.email &quot;GitHub이 알려 준 noreply 주소&quot;
+</code></pre>
+<p>그다음부터는 세 단계를 되풀이합니다.</p>
+<pre><code class="language-bash">git init                      # 이 폴더의 기록을 시작한다 (폴더마다 한 번)
+git add 01.py                 # 이번 기록에 넣을 파일을 고른다
+git commit -m &quot;신청 규칙 추가&quot;  # 설명과 함께 기록한다
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>상황</th>
+<th>명령</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>무엇이 바뀌었는지 궁금하다</td>
+<td><code>git status</code>, <code>git diff</code></td>
+</tr>
+<tr>
+<td>지금까지의 기록을 본다</td>
+<td><code>git log --oneline</code></td>
+</tr>
+<tr>
+<td>아직 기록하지 않은 수정을 버린다 (되살릴 수 없음)</td>
+<td><code>git restore 01.py</code></td>
+</tr>
+<tr>
+<td>이미 공유한 기록을 취소한다</td>
+<td><code>git revert 기록번호</code></td>
+</tr>
+<tr>
+<td>새 기능을 따로 시험한다</td>
+<td><code>git switch -c 새이름</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>올리면 안 되는 것</strong> — 비밀번호, API 키, 친구의 개인정보. 한 번 올린 키는 파일을 지워도 기록에 남습니다. 키를 바로 폐기하고 새로 발급받아야 합니다.</p>
+<h2 id="4-오류-메시지-읽는-법">4. 오류 메시지 읽는 법</h2>
+<p>빨간 글자가 나오면 <strong>맨 아래 줄</strong>부터 읽습니다. 그 줄에 오류의 종류와 이유가 있고, 바로 위에 파일 이름과 줄 번호가 있습니다.</p>
+<pre><code class="language-python">prices = {&quot;김밥&quot;: 3000}
+print(prices[&quot;라면&quot;])
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>오류</th>
+<th>뜻</th>
+<th>먼저 확인할 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SyntaxError</code></td>
+<td>문법에 맞지 않는다</td>
+<td>괄호, 따옴표, 콜론(:)이 빠졌는지. 바로 윗줄도 본다</td>
+</tr>
+<tr>
+<td><code>IndentationError</code></td>
+<td>들여쓰기가 맞지 않는다</td>
+<td>탭과 띄어쓰기를 섞어 쓰지 않았는지</td>
+</tr>
+<tr>
+<td><code>NameError</code></td>
+<td>그런 이름이 없다</td>
+<td>철자, 대문자와 소문자, 만들기 전에 쓰지 않았는지</td>
+</tr>
+<tr>
+<td><code>TypeError</code></td>
+<td>종류가 맞지 않는다</td>
+<td><code>input()</code>으로 받은 값은 글자. 계산하려면 <code>int()</code>로 바꾼다</td>
+</tr>
+<tr>
+<td><code>ValueError</code></td>
+<td>종류는 맞지만 값이 이상하다</td>
+<td><code>int("열")</code>처럼 바꿀 수 없는 값인지</td>
+</tr>
+<tr>
+<td><code>IndexError</code></td>
+<td>그 번호의 칸이 없다</td>
+<td>번호는 0부터, 마지막은 길이보다 1 작다</td>
+</tr>
+<tr>
+<td><code>KeyError</code></td>
+<td>딕셔너리에 그 열쇠가 없다</td>
+<td><code>in</code>으로 먼저 확인하거나 <code>get</code>을 쓴다</td>
+</tr>
+<tr>
+<td><code>ZeroDivisionError</code></td>
+<td>0으로 나누었다</td>
+<td>자료가 비어 있을 때를 처리했는지</td>
+</tr>
+<tr>
+<td><code>FileNotFoundError</code></td>
+<td>파일을 찾지 못했다</td>
+<td>터미널이 그 파일이 있는 폴더에 있는지</td>
+</tr>
+<tr>
+<td><code>ModuleNotFoundError</code></td>
+<td>가져올 도구가 없다</td>
+<td>이름이 맞는지, 설치했는지. 내 파일 이름이 <code>random.py</code>처럼 도구와 같지 않은지</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="5-막혔을-때의-순서">5. 막혔을 때의 순서</h2>
+<ol>
+<li>오류의 마지막 줄을 소리 내어 읽고 내 말로 바꿔 봅니다.</li>
+<li>문제가 생기는 가장 짧은 코드만 남깁니다. 줄이다가 원인을 찾는 일이 많습니다.</li>
+<li>값을 추측하지 말고 <code>print</code>로 직접 확인합니다.</li>
+<li>공식 문서에서 쓰려는 함수의 예제를 봅니다.</li>
+<li>그래도 안 되면 묻습니다. 하려던 일, 넣은 값, 기대한 결과, 실제 결과를 함께 적습니다.</li>
+</ol>
+<h2 id="6-ai에게-질문하는-법">6. AI에게 질문하는 법</h2>
+<p>AI의 답은 그럴듯하지만 틀릴 수 있습니다. 답을 받는 데서 끝내지 말고 확인하는 데까지 해야 내 실력이 됩니다.</p>
+<pre><code>[상황] 고등학교 정보 시간에 동아리 신청 프로그램을 만들고 있어요.
+[코드] (문제가 생기는 부분만, 개인정보와 키는 지우고)
+[기대] 정원이 2명이면 세 번째 학생은 &quot;마감&quot;이 나와야 해요.
+[실제] 세 번째 학생도 &quot;접수&quot;가 나와요.
+[부탁] 정답 코드를 바로 주지 말고, 어디를 확인하면 되는지 힌트부터 알려 주세요.
+</code></pre>
+<ul>
+<li>받은 코드를 한 줄씩 설명할 수 없으면 아직 제출하지 않습니다.</li>
+<li>정상 값, 경계 값, 잘못된 값을 넣어 직접 실행합니다.</li>
+<li>학교와 수업의 AI 사용 규칙을 먼저 확인하고, 도움받은 부분을 기록합니다.</li>
+</ul>
+<h2 id="7-readme-틀">7. README 틀</h2>
+<p>프로젝트를 처음 보는 사람이 읽는 설명서입니다. 복사해서 괄호 안을 채우세요.</p>
+<pre><code># (프로젝트 이름)
+
+(누가 어떤 불편을 겪고 있어서 만들었는지 한두 문장)
+
+## 실행 방법
+1. Python 3.10 이상을 설치합니다.
+2. python (파일 이름).py 를 실행합니다.
+
+## 할 수 있는 일
+- (기능 1)
+- (기능 2)
+
+## 내가 맡은 일
+- (직접 만든 부분)
+
+## 확인한 결과
+| 넣은 값 | 기대한 결과 | 실제 결과 |
+| --- | --- | --- |
+| (정상 값) | | |
+| (경계 값) | | |
+| (잘못된 값) | | |
+
+## 아직 못 한 것
+- (한계와 다음 계획)
+
+## AI 사용 기록
+- (물어본 것, 받아들인 것, 직접 고친 것)
+</code></pre>
+<h2 id="8-버그-보고서-틀">8. 버그 보고서 틀</h2>
+<pre><code>제목: (어떤 조건에서 무엇이 잘못되는지)
+
+환경: (기기, 브라우저, 버전)
+순서:
+1.
+2.
+3.
+기대한 결과:
+실제 결과:
+얼마나 자주: (항상 / 가끔 / 한 번)
+화면 사진: (개인정보는 가리기)
+</code></pre>
+<h2 id="9-더-공부할-곳">9. 더 공부할 곳</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>곳</th>
+<th>이럴 때</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://docs.python.org/ko/3/tutorial/">파이썬 자습서</a></td>
+<td>문법을 공식 문서로 확인할 때</td>
+</tr>
+<tr>
+<td><a href="https://developer.mozilla.org/ko/docs/Learn/Skills">MDN 웹 개발 학습하기</a></td>
+<td>HTML, CSS, JavaScript를 차례로 배울 때</td>
+</tr>
+<tr>
+<td><a href="https://git-scm.com/book/ko/v2">Pro Git 한국어판</a></td>
+<td>Git의 원리와 명령을 자세히 볼 때</td>
+</tr>
+<tr>
+<td><a href="https://school.programmers.co.kr/learn/challenges">프로그래머스 코딩 테스트 연습</a></td>
+<td>알고리즘 문제를 풀 때</td>
+</tr>
+<tr>
+<td><a href="https://www.career.go.kr/">커리어넷</a></td>
+<td>직업 정보와 진로 상담, 공식 진로 검사가 필요할 때</td>
+</tr>
+<tr>
+<td><a href="https://teacher.wikidocs.net/">teacher.wikidocs.net</a></td>
+<td>정보 수업 자료를 더 볼 때</td>
+</tr>
+</tbody>
+</table></div></div>
+</main>
+<footer class="foot"><div class="wrap"><div>김동균(nabilera1@naver.com)<br>웹사이트 : <a href="https://teacher.wikidocs.net/">teacher.wikidocs.net</a><br>블로그 : <a href="https://blog.naver.com/nabilera1">blog.naver.com/nabilera1</a></div><div class="foot-links"><a href="https://github.com/nabilera1/become_a_SoftwareDeveloper">깃허브 저장소</a><a href="https://github.com/nabilera1/become_a_SoftwareDeveloper/archive/refs/heads/main.zip">전체 자료 내려받기(zip)</a></div></div></footer>
+<script src="site.js"></script>
+<script src="vendor/highlight.min.js"></script>
+<script src="run.js"></script>
+</body>
+</html>

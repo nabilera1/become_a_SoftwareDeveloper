@@ -1,0 +1,78 @@
+<!doctype html>
+<!-- 공부 타이머 - 화면을 껐다 켜도 정확한 시간 [모바일]
+     1초마다 숫자를 1씩 빼면, 휴대폰 화면이 꺼진 동안 시간이 멈춥니다.
+     그래서 '끝나는 시각'을 정해 두고 지금 시각과의 차이를 보여 줍니다. -->
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>공부 타이머</title>
+<style>
+  body { font: 17px/1.6 sans-serif; text-align: center; margin: 24px 16px; color: #1b1a2e }
+  #time { font-size: 72px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2 }
+  progress { width: min(320px, 90%); height: 14px }
+  button { font: inherit; padding: 12px 20px; margin: 6px 2px; min-width: 88px }   /* 손가락으로 누르기 좋은 크기 */
+</style>
+
+<h1>공부 타이머</h1>
+<div id="time" role="timer"></div>
+<progress id="bar" max="1" value="0" aria-label="지난 시간"></progress>
+<p id="status" aria-live="polite">시간을 고르세요.</p>
+<button data-sec="10">10초</button>
+<button data-sec="1500">25분</button>
+<button id="toggle" disabled>멈춤</button>
+
+<script>
+const $ = (selector) => document.querySelector(selector);
+let total = 0;         // 처음 정한 시간(밀리초)
+let endAt = null;      // 끝나는 시각. 멈춰 있으면 null
+let left = 0;          // 남은 시간(밀리초)
+
+function format(ms) {
+  const seconds = Math.ceil(ms / 1000);
+  const mm = String(Math.floor(seconds / 60)).padStart(2, "0");
+  const ss = String(seconds % 60).padStart(2, "0");
+  return `${mm}:${ss}`;
+}
+
+function update() {
+  if (endAt !== null) {
+    left = Math.max(0, endAt - Date.now());       // 핵심: 지금 시각과의 차이
+    if (left === 0) {
+      endAt = null;
+      $("#status").textContent = "끝! 잠깐 쉬어 가세요.";
+      $("#toggle").disabled = true;
+    }
+  }
+  $("#time").textContent = format(left);
+  $("#bar").value = total ? 1 - left / total : 0;
+}
+
+for (const button of document.querySelectorAll("[data-sec]")) {
+  button.onclick = () => {
+    total = left = Number(button.dataset.sec) * 1000;
+    endAt = Date.now() + total;
+    $("#status").textContent = "집중하는 중";
+    $("#toggle").textContent = "멈춤";
+    $("#toggle").disabled = false;
+    update();
+  };
+}
+
+$("#toggle").onclick = () => {
+  if (endAt !== null) {              // 움직이는 중이면 남은 시간을 적어 두고 멈춘다
+    left = Math.max(0, endAt - Date.now());
+    endAt = null;
+    $("#toggle").textContent = "계속";
+    $("#status").textContent = "멈춤";
+  } else {                           // 멈춰 있으면 끝나는 시각을 새로 정한다
+    endAt = Date.now() + left;
+    $("#toggle").textContent = "멈춤";
+    $("#status").textContent = "집중하는 중";
+  }
+};
+
+setInterval(update, 200);
+document.addEventListener("visibilitychange", update);   // 화면이 다시 켜지면 바로 맞춘다
+update();
+</script>
+</html>

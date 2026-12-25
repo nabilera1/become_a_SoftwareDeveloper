@@ -1,0 +1,75 @@
+<!doctype html>
+<!-- 할 일 목록 - 키보드로도 쓸 수 있는 화면 만들기 [프론트엔드]
+     자료(items)를 먼저 바꾸고, 화면은 항상 자료를 보고 새로 그립니다.
+     React 같은 도구도 이 생각에서 출발합니다. -->
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>할 일 목록</title>
+<style>
+  body { font: 17px/1.6 sans-serif; max-width: 460px; margin: 24px auto; padding: 0 16px; color: #1b1a2e }
+  form { display: flex; gap: 8px }
+  input[type=text] { flex: 1; min-width: 0 }
+  input[type=text], button { font: inherit; padding: 8px 12px }
+  ul { list-style: none; padding: 0 }
+  li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #ddd }
+  li label { flex: 1; overflow-wrap: anywhere }
+  li.done label { text-decoration: line-through; color: #666 }
+</style>
+
+<h1>할 일 목록</h1>
+<form id="form">
+  <input type="text" id="text" aria-label="새 할 일" placeholder="예: 정보 수행평가 자료 찾기" maxlength="60">
+  <button>추가</button>
+</form>
+<p id="status" aria-live="polite"></p>
+<ul id="list"></ul>
+
+<script>
+// 1. 자료: 화면에 보이는 모든 것은 이 배열에서 나온다
+let items = [
+  { text: "코드 읽기", done: true },
+  { text: "버튼 이름 바꿔 보기", done: false },
+];
+
+const $ = (selector) => document.querySelector(selector);
+
+// 2. 그리기: 자료를 보고 화면을 새로 만든다
+function draw() {
+  $("#list").replaceChildren(...items.map((item, index) => {
+    const li = document.createElement("li");
+    li.className = item.done ? "done" : "";
+
+    const label = document.createElement("label");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = item.done;
+    box.onchange = () => { item.done = box.checked; draw(); };
+    // innerHTML 대신 글자로 넣으면 입력한 내용이 코드로 실행되지 않는다
+    label.append(box, " " + item.text);
+
+    const remove = document.createElement("button");
+    remove.textContent = "삭제";
+    remove.setAttribute("aria-label", item.text + " 삭제");
+    remove.onclick = () => { items.splice(index, 1); draw(); $("#text").focus(); };
+
+    li.append(label, remove);
+    return li;
+  }));
+  const left = items.filter((item) => !item.done).length;
+  $("#status").textContent = items.length ? `${items.length}개 중 ${left}개 남음` : "할 일이 없습니다.";
+}
+
+// 3. 입력: 자료를 바꾼 뒤 다시 그린다
+$("#form").onsubmit = (event) => {
+  event.preventDefault();                 // 페이지가 새로 열리는 기본 동작을 막는다
+  const text = $("#text").value.trim();
+  if (!text) return;                      // 빈칸만 넣으면 추가하지 않는다
+  items.push({ text, done: false });
+  $("#text").value = "";
+  draw();
+};
+
+draw();
+</script>
+</html>
