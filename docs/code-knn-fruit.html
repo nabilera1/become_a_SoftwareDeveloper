@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>과일 분류기 직접 만들기 | 개발자의 첫 프로젝트</title>
+<meta name="description" content="라이브러리 없이 인공지능 분류기를 만듭니다. 정확도 숫자보다 틀린 문제에서 더 많이 배웁니다.">
+<meta property="og:title" content="과일 분류기 직접 만들기 | 개발자의 첫 프로젝트">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://nabilera1.github.io/become_a_SoftwareDeveloper/docs/preview.jpg">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>(function(){var t;try{t=localStorage.getItem('dev-theme')}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')})()</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="lesson">
+<header class="top"><div class="wrap">
+<a class="logo" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#FF8A3D"/><path d="M12 10L6 16L12 22M20 10L26 16L20 22" fill="none" stroke="#1B1A2E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>개발자의 첫 프로젝트</a>
+<button class="menu-btn" type="button" aria-expanded="false">메뉴</button>
+<nav class="menu" aria-label="주 메뉴"><a href="index.html#course">수업</a><a href="lab.html" class=on aria-current=page>코드 실험실</a><a href="jobs.html">직무 사전</a><a href="finder.html">적성 찾기</a><a href="tools.html">도구 시작하기</a><a href="glossary.html">용어 사전</a><a href="career.html">포트폴리오</a></nav>
+<button class="theme-btn" type="button" aria-label="밝은 화면과 어두운 화면 바꾸기" title="밝은 화면/어두운 화면"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg></button>
+</div></header>
+<main>
+<div class="wrap doc"><p class="crumb"><a href="lab.html">코드 실험실</a></p>
+<h1>과일 분류기 직접 만들기</h1>
+<p class="lead">라이브러리 없이 인공지능 분류기를 만듭니다. 정확도 숫자보다 틀린 문제에서 더 많이 배웁니다.</p>
+<dl class="facts"><div><dt>관련 직무</dt><dd><a href="jobs.html#ai">AI 개발자</a>, <a href="jobs.html#data">데이터 분석가</a></dd></div><div><dt>난이도</dt><dd>심화</dd></div><div><dt>배우는 것</dt><dd>k-최근접 이웃, 학습용과 평가용 자료, 정규화</dd></div><div><dt>먼저 볼 단원</dt><dd><a href="07.html">07 최근 개발 동향과 학습 순서</a></dd></div></dl>
+<h2>실행하기</h2><p>결과를 먼저 예상한 뒤 실행하세요.</p><div class="cell" data-lang="python" data-file="knn_fruit.py">
+<div class="cell-head"><b>knn_fruit.py</b><button class="btn small run" type="button">실행</button><button class="btn small ghost reset" type="button">처음 코드로</button><button class="btn small ghost copy" type="button">복사</button><a class="btn small ghost" href="../examples/lab/knn_fruit.py" download>내려받기</a></div>
+<div class="ed"><pre aria-hidden="true"></pre><textarea rows="38" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="knn_fruit.py 코드. 탭 키는 들여쓰기이며, Esc를 누른 뒤 탭을 누르면 다음 칸으로 갑니다.">
+&quot;&quot;&quot;과일 분류기 직접 만들기 - 가까운 이웃에게 물어보기                 [AI 개발]
+
+라이브러리 없이 k-최근접 이웃(kNN) 알고리즘을 만듭니다.
+학습용 자료와 평가용 자료를 나누고, 틀린 문제를 들여다봅니다. (자료는 연습용 가상 값)
+&quot;&quot;&quot;
+from collections import Counter
+from math import dist
+
+# (무게 g, 당도) -&gt; 과일 이름
+train = [((150, 13), &quot;사과&quot;), ((170, 14), &quot;사과&quot;), ((160, 12), &quot;사과&quot;), ((185, 13), &quot;사과&quot;),
+         ((90, 10), &quot;귤&quot;), ((80, 11), &quot;귤&quot;), ((100, 10), &quot;귤&quot;), ((110, 12), &quot;귤&quot;),
+         ((300, 12), &quot;배&quot;), ((350, 13), &quot;배&quot;), ((320, 11), &quot;배&quot;), ((280, 12), &quot;배&quot;)]
+test = [((155, 13), &quot;사과&quot;), ((95, 11), &quot;귤&quot;), ((330, 12), &quot;배&quot;),
+        ((125, 12), &quot;사과&quot;), ((235, 13), &quot;배&quot;)]
+
+
+def scale(point):
+    &quot;&quot;&quot;무게(80~350)가 당도(10~14)보다 숫자가 커서 결과를 혼자 정하지 않게 0~1로 맞춘다&quot;&quot;&quot;
+    weight, sweet = point
+    return ((weight - 80) / (350 - 80), (sweet - 10) / (14 - 10))
+
+
+def predict(point, k):
+    &quot;&quot;&quot;가장 가까운 k개를 찾아 많이 나온 이름을 고른다&quot;&quot;&quot;
+    near = sorted(train, key=lambda item: dist(scale(item[0]), scale(point)))[:k]
+    votes = Counter(name for _, name in near)
+    return votes.most_common(1)[0][0], votes
+
+
+for k in (1, 3, 5):
+    correct = sum(predict(point, k)[0] == answer for point, answer in test)
+    print(f&quot;k={k}: {len(test)}개 중 {correct}개 정답 ({correct / len(test):.0%})&quot;)
+
+print(&quot;\nk=3에서 틀린 문제 살펴보기&quot;)
+for point, answer in test:
+    guess, votes = predict(point, 3)
+    if guess != answer:
+        print(f&quot;  무게 {point[0]}g, 당도 {point[1]} | 정답 {answer}, 예측 {guess} | 이웃 {dict(votes)}&quot;)</textarea></div>
+<div class="out" aria-live="polite" hidden></div>
+</div><details><summary>예상 결과 보기</summary><pre><code class="language-plaintext">k=1: 5개 중 3개 정답 (60%)
+k=3: 5개 중 4개 정답 (80%)
+k=5: 5개 중 4개 정답 (80%)
+
+k=3에서 틀린 문제 살펴보기
+  무게 235g, 당도 13 | 정답 배, 예측 사과 | 이웃 {&#x27;사과&#x27;: 2, &#x27;배&#x27;: 1}</code></pre></details>
+<h2>코드에서 눈여겨볼 곳</h2><ul><li>학습용 자료(train)와 평가용 자료(test)가 나뉘어 있습니다. 외운 문제로 시험을 보면 실력을 알 수 없습니다.</li><li>scale은 무게와 당도를 같은 0~1 범위로 맞춥니다. 맞추지 않으면 숫자가 큰 무게가 결과를 정합니다.</li><li>k는 의견을 물어볼 이웃의 수입니다. 너무 작으면 특이한 이웃 하나에 흔들립니다.</li></ul>
+<h2>바꿔 보기</h2><ul class="mission"><li><b>기본</b> k를 12로 바꾸면 왜 결과가 이상해지는지 설명하세요.</li><li><b>응용</b> 틀린 과일과 비슷한 배 자료를 train에 두 개 더 넣고 정확도를 비교하세요.</li><li><b>심화</b> scale이 원래 값을 그대로 돌려주게 바꾸고 결과가 달라지는지 시험하세요.</li></ul>
+<h2>생각해 보기</h2><article class="q"><h3>평가용 자료를 보고 k를 여러 번 고치면 어떤 문제가 생길까요?</h3><details><summary>예시 답안</summary><p>평가용 자료에 맞춘 셈이 되어 새로운 과일에서의 실력을 알 수 없습니다. 조정할 때 쓰는 검증용 자료를 따로 둡니다.</p></details></article>
+<nav class="pager" aria-label="다른 예제"><a href="code-weather-report.html">기온 자료 분석 보고서</a><a href="code-faq-search.html">질문에 맞는 답 찾기</a></nav></div>
+</main>
+<footer class="foot"><div class="wrap"><div>김동균(nabilera1@naver.com)<br>웹사이트 : <a href="https://teacher.wikidocs.net/">teacher.wikidocs.net</a><br>블로그 : <a href="https://blog.naver.com/nabilera1">blog.naver.com/nabilera1</a></div><div class="foot-links"><a href="https://github.com/nabilera1/become_a_SoftwareDeveloper">깃허브 저장소</a><a href="https://github.com/nabilera1/become_a_SoftwareDeveloper/archive/refs/heads/main.zip">전체 자료 내려받기(zip)</a></div></div></footer>
+<script src="site.js"></script>
+<script src="vendor/highlight.min.js"></script>
+<script src="run.js"></script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>작은 Git 만들기 | 개발자의 첫 프로젝트</title>
+<meta name="description" content="Git이 어떻게 옛 기록을 기억하고 되돌리는지 작은 클래스로 만들어 봅니다.">
+<meta property="og:title" content="작은 Git 만들기 | 개발자의 첫 프로젝트">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://nabilera1.github.io/become_a_SoftwareDeveloper/docs/preview.jpg">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>(function(){var t;try{t=localStorage.getItem('dev-theme')}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')})()</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="lesson">
+<header class="top"><div class="wrap">
+<a class="logo" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#FF8A3D"/><path d="M12 10L6 16L12 22M20 10L26 16L20 22" fill="none" stroke="#1B1A2E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>개발자의 첫 프로젝트</a>
+<button class="menu-btn" type="button" aria-expanded="false">메뉴</button>
+<nav class="menu" aria-label="주 메뉴"><a href="index.html#course">수업</a><a href="lab.html" class=on aria-current=page>코드 실험실</a><a href="jobs.html">직무 사전</a><a href="finder.html">적성 찾기</a><a href="tools.html">도구 시작하기</a><a href="glossary.html">용어 사전</a><a href="career.html">포트폴리오</a></nav>
+<button class="theme-btn" type="button" aria-label="밝은 화면과 어두운 화면 바꾸기" title="밝은 화면/어두운 화면"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg></button>
+</div></header>
+<main>
+<div class="wrap doc"><p class="crumb"><a href="lab.html">코드 실험실</a></p>
+<h1>작은 Git 만들기</h1>
+<p class="lead">Git이 어떻게 옛 기록을 기억하고 되돌리는지 작은 클래스로 만들어 봅니다.</p>
+<dl class="facts"><div><dt>관련 직무</dt><dd><a href="jobs.html#backend">백엔드 개발자</a>, <a href="jobs.html#cloud">클라우드 엔지니어</a></dd></div><div><dt>난이도</dt><dd>심화</dd></div><div><dt>배우는 것</dt><dd>해시, 기록 연결, 되돌리기</dd></div><div><dt>먼저 볼 단원</dt><dd><a href="01.html">01 소프트웨어 개발 생태계</a></dd></div></dl>
+<h2>실행하기</h2><p>결과를 먼저 예상한 뒤 실행하세요.</p><div class="cell" data-lang="python" data-file="mini_git.py">
+<div class="cell-head"><b>mini_git.py</b><button class="btn small run" type="button">실행</button><button class="btn small ghost reset" type="button">처음 코드로</button><button class="btn small ghost copy" type="button">복사</button><a class="btn small ghost" href="../examples/lab/mini_git.py" download>내려받기</a></div>
+<div class="ed"><pre aria-hidden="true"></pre><textarea rows="58" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="mini_git.py 코드. 탭 키는 들여쓰기이며, Esc를 누른 뒤 탭을 누르면 다음 칸으로 갑니다.">
+&quot;&quot;&quot;작은 Git 만들기 - 저장 시점마다 사진 찍어 두기              [개발 도구 · 백엔드]
+
+Git은 파일 내용으로 고유 번호(해시)를 만들고, 앞 기록의 번호를 함께 적어 둡니다.
+그 원리를 작은 클래스로 흉내 내 봅니다. 실제 Git은 훨씬 많은 일을 합니다.
+&quot;&quot;&quot;
+import hashlib
+
+
+def make_id(text):
+    &quot;&quot;&quot;내용이 같으면 번호도 같고, 한 글자만 달라도 완전히 달라진다&quot;&quot;&quot;
+    return hashlib.sha256(text.encode()).hexdigest()[:7]
+
+
+class MiniGit:
+    def __init__(self):
+        self.files = {}                     # 지금 작업 중인 파일
+        self.commits = {}                   # 번호 -&gt; (메시지, 앞 번호, 파일 사진)
+        self.head = None                    # 가장 최근 기록의 번호
+
+    def commit(self, message):
+        snapshot = dict(self.files)         # 복사해 두어야 나중에 바뀌지 않는다
+        number = make_id(f&quot;{self.head}{message}{sorted(snapshot.items())}&quot;)
+        self.commits[number] = (message, self.head, snapshot)
+        self.head = number
+        return number
+
+    def log(self):
+        number = self.head
+        while number:                       # 앞 번호를 따라 처음까지 거슬러 간다
+            message, parent, _ = self.commits[number]
+            print(f&quot;  {number} {message}&quot;)
+            number = parent
+
+    def diff(self, old, new):
+        a, b = self.commits[old][2], self.commits[new][2]
+        for name in sorted(a.keys() | b.keys()):
+            if a.get(name) != b.get(name):
+                print(f&quot;  {name}: {a.get(name, &#x27;(없음)&#x27;)} -&gt; {b.get(name, &#x27;(삭제)&#x27;)}&quot;)
+
+    def restore(self, number):
+        self.files = dict(self.commits[number][2])
+
+
+git = MiniGit()
+git.files[&quot;menu.txt&quot;] = &quot;김밥&quot;
+first = git.commit(&quot;메뉴 처음 작성&quot;)
+git.files[&quot;menu.txt&quot;] = &quot;김밥, 라면&quot;
+git.files[&quot;price.txt&quot;] = &quot;3000&quot;
+second = git.commit(&quot;라면과 가격 추가&quot;)
+
+print(&quot;기록 보기&quot;)
+git.log()
+print(&quot;달라진 점&quot;)
+git.diff(first, second)
+
+git.restore(first)
+print(&quot;처음으로 되돌린 파일:&quot;, git.files)
+print(&quot;&#x27;김밥&#x27;과 &#x27;김밥 &#x27;의 번호:&quot;, make_id(&quot;김밥&quot;), make_id(&quot;김밥 &quot;))</textarea></div>
+<div class="out" aria-live="polite" hidden></div>
+</div><details><summary>예상 결과 보기</summary><pre><code class="language-plaintext">기록 보기
+  163cfbd 라면과 가격 추가
+  f1ba115 메뉴 처음 작성
+달라진 점
+  menu.txt: 김밥 -&gt; 김밥, 라면
+  price.txt: (없음) -&gt; 3000
+처음으로 되돌린 파일: {&#x27;menu.txt&#x27;: &#x27;김밥&#x27;}
+&#x27;김밥&#x27;과 &#x27;김밥 &#x27;의 번호: 5a15efe c93a0ce</code></pre></details>
+<h2>코드에서 눈여겨볼 곳</h2><ul><li>번호는 순서대로 매기지 않고 내용으로 계산합니다. 내용이 바뀌면 번호도 바뀝니다.</li><li>각 기록이 앞 기록의 번호를 가지고 있어, 뒤에서부터 거슬러 올라갈 수 있습니다.</li><li>dict(self.files)로 복사하지 않으면 나중에 파일을 고칠 때 옛 기록까지 함께 바뀝니다.</li></ul>
+<h2>바꿔 보기</h2><ul class="mission"><li><b>기본</b> 파일을 하나 더 만들고 세 번째 기록을 남겨 log를 확인하세요.</li><li><b>응용</b> 파일을 삭제한 뒤 diff가 어떻게 나오는지 보세요.</li><li><b>심화</b> 바뀐 것이 없으면 commit을 거절하도록 고치세요.</li></ul>
+<h2>생각해 보기</h2><article class="q"><h3>중간 기록의 내용을 몰래 고치면 왜 들킬까요?</h3><details><summary>예시 답안</summary><p>내용이 바뀌면 그 기록의 번호가 달라져, 다음 기록이 적어 둔 앞 번호와 맞지 않게 됩니다.</p></details></article>
+<nav class="pager" aria-label="다른 예제"><a href="code-sensor-fan.html">온도 센서로 선풍기 켜기</a><a href="code-todo.html">할 일 목록 화면</a></nav></div>
+</main>
+<footer class="foot"><div class="wrap"><div>김동균(nabilera1@naver.com)<br>웹사이트 : <a href="https://teacher.wikidocs.net/">teacher.wikidocs.net</a><br>블로그 : <a href="https://blog.naver.com/nabilera1">blog.naver.com/nabilera1</a></div><div class="foot-links"><a href="https://github.com/nabilera1/become_a_SoftwareDeveloper">깃허브 저장소</a><a href="https://github.com/nabilera1/become_a_SoftwareDeveloper/archive/refs/heads/main.zip">전체 자료 내려받기(zip)</a></div></div></footer>
+<script src="site.js"></script>
+<script src="vendor/highlight.min.js"></script>
+<script src="run.js"></script>
+</body>
+</html>

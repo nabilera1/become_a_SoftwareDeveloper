@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>도서 대출 데이터베이스 | 개발자의 첫 프로젝트</title>
+<meta name="description" content="책 정보와 대출 기록을 두 표로 나누면 같은 책 제목을 여러 번 적지 않아도 됩니다. 필요할 때 합쳐서 봅니다.">
+<meta property="og:title" content="도서 대출 데이터베이스 | 개발자의 첫 프로젝트">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://nabilera1.github.io/become_a_SoftwareDeveloper/docs/preview.jpg">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>(function(){var t;try{t=localStorage.getItem('dev-theme')}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')})()</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="lesson">
+<header class="top"><div class="wrap">
+<a class="logo" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#FF8A3D"/><path d="M12 10L6 16L12 22M20 10L26 16L20 22" fill="none" stroke="#1B1A2E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>개발자의 첫 프로젝트</a>
+<button class="menu-btn" type="button" aria-expanded="false">메뉴</button>
+<nav class="menu" aria-label="주 메뉴"><a href="index.html#course">수업</a><a href="lab.html" class=on aria-current=page>코드 실험실</a><a href="jobs.html">직무 사전</a><a href="finder.html">적성 찾기</a><a href="tools.html">도구 시작하기</a><a href="glossary.html">용어 사전</a><a href="career.html">포트폴리오</a></nav>
+<button class="theme-btn" type="button" aria-label="밝은 화면과 어두운 화면 바꾸기" title="밝은 화면/어두운 화면"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg></button>
+</div></header>
+<main>
+<div class="wrap doc"><p class="crumb"><a href="lab.html">코드 실험실</a></p>
+<h1>도서 대출 데이터베이스</h1>
+<p class="lead">책 정보와 대출 기록을 두 표로 나누면 같은 책 제목을 여러 번 적지 않아도 됩니다. 필요할 때 합쳐서 봅니다.</p>
+<dl class="facts"><div><dt>관련 직무</dt><dd><a href="jobs.html#database">데이터베이스 관리자</a>, <a href="jobs.html#backend">백엔드 개발자</a></dd></div><div><dt>난이도</dt><dd>응용</dd></div><div><dt>배우는 것</dt><dd>SQL, JOIN, GROUP BY, 외래 키</dd></div><div><dt>먼저 볼 단원</dt><dd><a href="06.html">06 학교 급식 서비스의 구조</a></dd></div></dl>
+<h2>실행하기</h2><p>결과를 먼저 예상한 뒤 실행하세요.</p><div class="cell" data-lang="python" data-file="library_sql.py">
+<div class="cell-head"><b>library_sql.py</b><button class="btn small run" type="button">실행</button><button class="btn small ghost reset" type="button">처음 코드로</button><button class="btn small ghost copy" type="button">복사</button><a class="btn small ghost" href="../examples/lab/library_sql.py" download>내려받기</a></div>
+<div class="ed"><pre aria-hidden="true"></pre><textarea rows="63" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="library_sql.py 코드. 탭 키는 들여쓰기이며, Esc를 누른 뒤 탭을 누르면 다음 칸으로 갑니다.">
+&quot;&quot;&quot;도서 대출 데이터베이스 - 표를 나누고 다시 합치기          [데이터베이스 · 백엔드]
+
+책 정보와 대출 기록을 두 표로 나눠 저장한 뒤 JOIN으로 합쳐 봅니다.
+파이썬에 들어 있는 SQLite를 쓰므로 따로 설치할 것이 없습니다.
+&quot;&quot;&quot;
+import sqlite3
+
+db = sqlite3.connect(&quot;:memory:&quot;)           # 메모리에만 만드는 연습용 데이터베이스
+db.execute(&quot;PRAGMA foreign_keys = ON&quot;)     # 없는 책을 빌리는 기록을 막는다
+db.executescript(&quot;&quot;&quot;
+CREATE TABLE books(
+    id INTEGER PRIMARY KEY,
+    title TEXT NOT NULL,
+    genre TEXT NOT NULL
+);
+CREATE TABLE loans(
+    book_id INTEGER NOT NULL REFERENCES books(id),
+    student TEXT NOT NULL,
+    returned INTEGER NOT NULL DEFAULT 0    -- 0: 대출 중, 1: 반납
+);
+&quot;&quot;&quot;)
+db.executemany(&quot;INSERT INTO books VALUES (?, ?, ?)&quot;, [
+    (1, &quot;처음 만나는 파이썬&quot;, &quot;컴퓨터&quot;),
+    (2, &quot;우주를 읽는 시간&quot;, &quot;과학&quot;),
+    (3, &quot;알고리즘 산책&quot;, &quot;컴퓨터&quot;),
+    (4, &quot;바다의 지도&quot;, &quot;과학&quot;)])
+db.executemany(&quot;INSERT INTO loans VALUES (?, ?, ?)&quot;, [
+    (1, &quot;S01&quot;, 1), (1, &quot;S02&quot;, 0), (3, &quot;S01&quot;, 0), (2, &quot;S03&quot;, 1), (1, &quot;S04&quot;, 1)])
+
+
+def show(question, sql, values=()):
+    print(&quot;\n#&quot;, question)
+    for row in db.execute(sql, values):
+        print(&quot;  &quot;, *row)
+
+
+show(&quot;지금 대출 중인 책과 빌린 사람&quot;, &quot;&quot;&quot;
+    SELECT books.title, loans.student
+    FROM loans JOIN books ON books.id = loans.book_id
+    WHERE loans.returned = 0
+    ORDER BY books.title&quot;&quot;&quot;)
+
+show(&quot;분야별 대출 횟수&quot;, &quot;&quot;&quot;
+    SELECT books.genre, COUNT(*)
+    FROM loans JOIN books ON books.id = loans.book_id
+    GROUP BY books.genre
+    ORDER BY COUNT(*) DESC&quot;&quot;&quot;)
+
+show(&quot;한 번도 대출되지 않은 책&quot;, &quot;&quot;&quot;
+    SELECT title FROM books
+    LEFT JOIN loans ON books.id = loans.book_id
+    WHERE loans.book_id IS NULL&quot;&quot;&quot;)
+
+show(&quot;S01 학생이 빌린 책&quot;, &quot;&quot;&quot;
+    SELECT books.title, CASE returned WHEN 1 THEN &#x27;반납&#x27; ELSE &#x27;대출 중&#x27; END
+    FROM loans JOIN books ON books.id = loans.book_id
+    WHERE loans.student = ?&quot;&quot;&quot;, (&quot;S01&quot;,))
+
+try:
+    db.execute(&quot;INSERT INTO loans VALUES (99, &#x27;S05&#x27;, 0)&quot;)
+except sqlite3.IntegrityError as error:
+    print(&quot;\n없는 책(99번)을 빌리려 하자 데이터베이스가 거절:&quot;, error)
+db.close()</textarea></div>
+<div class="out" aria-live="polite" hidden></div>
+</div><details><summary>예상 결과 보기</summary><pre><code class="language-plaintext"># 지금 대출 중인 책과 빌린 사람
+   알고리즘 산책 S01
+   처음 만나는 파이썬 S02
+
+# 분야별 대출 횟수
+   컴퓨터 4
+   과학 1
+
+# 한 번도 대출되지 않은 책
+   바다의 지도
+
+# S01 학생이 빌린 책
+   처음 만나는 파이썬 반납
+   알고리즘 산책 대출 중
+
+없는 책(99번)을 빌리려 하자 데이터베이스가 거절: FOREIGN KEY constraint failed</code></pre></details>
+<h2>코드에서 눈여겨볼 곳</h2><ul><li>JOIN ... ON은 두 표에서 번호가 같은 줄끼리 이어 붙입니다.</li><li>LEFT JOIN은 짝이 없는 책도 남깁니다. 그래서 대출 기록이 비어 있는 책을 찾을 수 있습니다.</li><li>물음표 자리에 값을 따로 넘기는 이유는 06단원에서 배운 SQL 삽입 공격 때문입니다.</li></ul>
+<h2>바꿔 보기</h2><ul class="mission"><li><b>기본</b> 책을 한 권 추가하고 한 번도 대출되지 않은 책 목록이 바뀌는지 보세요.</li><li><b>응용</b> 가장 많이 빌린 학생을 찾는 SQL을 쓰세요.</li><li><b>심화</b> 대출일 열을 추가하고 2주가 지난 대출을 찾으세요.</li></ul>
+<h2>생각해 보기</h2><article class="q"><h3>대출 기록에 책 제목을 직접 적으면 무엇이 불편할까요?</h3><details><summary>예시 답안</summary><p>제목을 고칠 때 모든 기록을 찾아 바꿔야 하고, 하나라도 빠지면 같은 책이 두 이름으로 남습니다.</p></details></article>
+<nav class="pager" aria-label="다른 예제"><a href="code-reserve-once.html">두 번 눌러도 예약은 한 번</a><a href="code-weather-report.html">기온 자료 분석 보고서</a></nav></div>
+</main>
+<footer class="foot"><div class="wrap"><div>김동균(nabilera1@naver.com)<br>웹사이트 : <a href="https://teacher.wikidocs.net/">teacher.wikidocs.net</a><br>블로그 : <a href="https://blog.naver.com/nabilera1">blog.naver.com/nabilera1</a></div><div class="foot-links"><a href="https://github.com/nabilera1/become_a_SoftwareDeveloper">깃허브 저장소</a><a href="https://github.com/nabilera1/become_a_SoftwareDeveloper/archive/refs/heads/main.zip">전체 자료 내려받기(zip)</a></div></div></footer>
+<script src="site.js"></script>
+<script src="vendor/highlight.min.js"></script>
+<script src="run.js"></script>
+</body>
+</html>

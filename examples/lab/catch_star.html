@@ -1,0 +1,96 @@
+<!doctype html>
+<!-- 별 받기 게임 - 게임 루프와 충돌 판정 [게임]
+     게임은 '입력 -> 움직임 계산 -> 그리기'를 1초에 수십 번 되풀이합니다.
+     왼쪽, 오른쪽 화살표 키나 화면을 눌러 바구니를 움직이세요. -->
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>별 받기</title>
+<style>
+  body { font: 16px/1.5 sans-serif; text-align: center; margin: 12px; color: #1b1a2e }
+  canvas { background: #1b1f4b; max-width: 100%; touch-action: none; border-radius: 8px }
+  button { font: inherit; padding: 8px 16px }
+</style>
+
+<p id="info" aria-live="polite">시작 버튼을 누르세요.</p>
+<canvas id="game" width="360" height="320" tabindex="0" aria-label="별 받기 게임 화면"></canvas>
+<p><button id="start">시작</button></p>
+
+<script>
+const canvas = document.querySelector("#game");
+const pen = canvas.getContext("2d");
+const info = document.querySelector("#info");
+
+// 바꿔 보기 좋은 값
+const BASKET_SPEED = 260;     // 바구니가 1초에 움직이는 거리(점)
+const START_SPEED = 110;      // 별이 1초에 떨어지는 거리
+const LIVES = 3;
+
+let basket, star, score, lives, playing = false, last = 0;
+const pressed = new Set();    // 지금 눌려 있는 키
+
+function newStar() {
+  return { x: 15 + Math.random() * (canvas.width - 30), y: -15, r: 11,
+           speed: START_SPEED + score * 8 };      // 점수가 오를수록 빨라진다
+}
+
+// 네모(바구니)와 별이 겹쳤는지: 가로와 세로를 각각 확인한다
+function hit(box, ball) {
+  return ball.x + ball.r > box.x && ball.x - ball.r < box.x + box.w &&
+         ball.y + ball.r > box.y && ball.y - ball.r < box.y + box.h;
+}
+
+function move(dt) {
+  if (pressed.has("ArrowLeft")) basket.x -= BASKET_SPEED * dt;
+  if (pressed.has("ArrowRight")) basket.x += BASKET_SPEED * dt;
+  basket.x = Math.max(0, Math.min(canvas.width - basket.w, basket.x));   // 화면 밖으로 못 나가게
+
+  star.y += star.speed * dt;
+  if (hit(basket, star)) { score++; star = newStar(); }
+  else if (star.y - star.r > canvas.height) { lives--; star = newStar(); }
+  if (lives === 0) {
+    playing = false;
+    info.textContent = `끝! 받은 별 ${score}개`;
+  }
+}
+
+function draw() {
+  pen.clearRect(0, 0, canvas.width, canvas.height);
+  pen.fillStyle = "#ff8a3d";
+  pen.fillRect(basket.x, basket.y, basket.w, basket.h);
+  pen.fillStyle = "#ffd84a";
+  pen.beginPath();
+  for (let i = 0; i < 10; i++) {                    // 긴 꼭짓점과 짧은 꼭짓점을 번갈아 찍는다
+    const r = i % 2 ? star.r / 2 : star.r, a = Math.PI * i / 5 - Math.PI / 2;
+    pen.lineTo(star.x + r * Math.cos(a), star.y + r * Math.sin(a));
+  }
+  pen.fill();
+  if (playing) info.textContent = `별 ${score}개, 남은 기회 ${lives}번`;
+}
+
+function loop(now) {
+  // dt = 지난 화면부터 흐른 시간(초). 빠른 컴퓨터와 느린 컴퓨터에서 속도가 같아진다
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  move(dt);
+  draw();
+  if (playing) requestAnimationFrame(loop);
+}
+
+document.querySelector("#start").onclick = () => {
+  score = 0; lives = LIVES;
+  basket = { x: 145, y: 290, w: 70, h: 16 };
+  star = newStar();
+  canvas.focus();
+  if (!playing) { playing = true; last = performance.now(); requestAnimationFrame(loop); }
+};
+canvas.onkeydown = (e) => { if (e.key.startsWith("Arrow")) { pressed.add(e.key); e.preventDefault(); } };
+canvas.onkeyup = (e) => pressed.delete(e.key);
+canvas.onblur = () => pressed.clear();
+canvas.onpointerdown = canvas.onpointermove = (e) => {
+  if (!playing || (e.type === "pointermove" && !e.buttons)) return;
+  const box = canvas.getBoundingClientRect();
+  basket.x = (e.clientX - box.left) * canvas.width / box.width - basket.w / 2;
+};
+</script>
+</html>

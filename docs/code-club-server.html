@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>동아리 신청 관리 프로그램 | 개발자의 첫 프로젝트</title>
+<meta name="description" content="01단원의 신청 함수를 클래스로 키웠습니다. 서버가 꺼졌다 켜져도 명단이 남아 있어야 합니다.">
+<meta property="og:title" content="동아리 신청 관리 프로그램 | 개발자의 첫 프로젝트">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://nabilera1.github.io/become_a_SoftwareDeveloper/docs/preview.jpg">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>(function(){var t;try{t=localStorage.getItem('dev-theme')}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')})()</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="lesson">
+<header class="top"><div class="wrap">
+<a class="logo" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#FF8A3D"/><path d="M12 10L6 16L12 22M20 10L26 16L20 22" fill="none" stroke="#1B1A2E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>개발자의 첫 프로젝트</a>
+<button class="menu-btn" type="button" aria-expanded="false">메뉴</button>
+<nav class="menu" aria-label="주 메뉴"><a href="index.html#course">수업</a><a href="lab.html" class=on aria-current=page>코드 실험실</a><a href="jobs.html">직무 사전</a><a href="finder.html">적성 찾기</a><a href="tools.html">도구 시작하기</a><a href="glossary.html">용어 사전</a><a href="career.html">포트폴리오</a></nav>
+<button class="theme-btn" type="button" aria-label="밝은 화면과 어두운 화면 바꾸기" title="밝은 화면/어두운 화면"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg></button>
+</div></header>
+<main>
+<div class="wrap doc"><p class="crumb"><a href="lab.html">코드 실험실</a></p>
+<h1>동아리 신청 관리 프로그램</h1>
+<p class="lead">01단원의 신청 함수를 클래스로 키웠습니다. 서버가 꺼졌다 켜져도 명단이 남아 있어야 합니다.</p>
+<dl class="facts"><div><dt>관련 직무</dt><dd><a href="jobs.html#backend">백엔드 개발자</a></dd></div><div><dt>난이도</dt><dd>응용</dd></div><div><dt>배우는 것</dt><dd>클래스, JSON 저장, 규칙의 순서</dd></div><div><dt>먼저 볼 단원</dt><dd><a href="01.html">01 소프트웨어 개발 생태계</a></dd></div></dl>
+<h2>실행하기</h2><p>결과를 먼저 예상한 뒤 실행하세요.</p><div class="cell" data-lang="python" data-file="club_server.py">
+<div class="cell-head"><b>club_server.py</b><button class="btn small run" type="button">실행</button><button class="btn small ghost reset" type="button">처음 코드로</button><button class="btn small ghost copy" type="button">복사</button><a class="btn small ghost" href="../examples/lab/club_server.py" download>내려받기</a></div>
+<div class="ed"><pre aria-hidden="true"></pre><textarea rows="50" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="club_server.py 코드. 탭 키는 들여쓰기이며, Esc를 누른 뒤 탭을 누르면 다음 칸으로 갑니다.">
+&quot;&quot;&quot;동아리 신청 관리 - 규칙과 저장을 한곳에 모으기                 [백엔드]
+
+01단원의 join 함수를 &#x27;클래스&#x27;로 키웠습니다.
+서버가 꺼졌다 켜져도 명단이 남도록 JSON 문자열로 저장하고 다시 불러옵니다.
+&quot;&quot;&quot;
+import json
+
+
+class Club:
+    def __init__(self, name, limit, members=None):
+        self.name = name
+        self.limit = limit                 # 정원
+        self.members = members or []       # 신청한 학생 번호(가상)
+
+    def join(self, student):
+        &quot;&quot;&quot;신청 규칙: 중복을 먼저 확인하고, 그다음 정원을 확인한다&quot;&quot;&quot;
+        if student in self.members:
+            return &quot;이미 신청&quot;
+        if len(self.members) &gt;= self.limit:
+            return &quot;마감&quot;
+        self.members.append(student)
+        return &quot;접수&quot;
+
+    def cancel(self, student):
+        if student not in self.members:
+            return &quot;신청 기록 없음&quot;
+        self.members.remove(student)
+        return &quot;취소&quot;
+
+    def to_json(self):
+        &quot;&quot;&quot;객체 → 문자열. 파일이나 데이터베이스에 넣을 수 있는 모양으로 바꾼다&quot;&quot;&quot;
+        return json.dumps(self.__dict__, ensure_ascii=False)
+
+    @classmethod
+    def from_json(cls, text):
+        &quot;&quot;&quot;문자열 → 객체. 저장해 둔 명단으로 다시 시작한다&quot;&quot;&quot;
+        return cls(**json.loads(text))
+
+
+club = Club(&quot;로봇반&quot;, limit=2)
+for action, student in [(&quot;신청&quot;, &quot;S01&quot;), (&quot;신청&quot;, &quot;S01&quot;), (&quot;신청&quot;, &quot;S02&quot;),
+                        (&quot;신청&quot;, &quot;S03&quot;), (&quot;취소&quot;, &quot;S01&quot;), (&quot;신청&quot;, &quot;S03&quot;)]:
+    result = club.join(student) if action == &quot;신청&quot; else club.cancel(student)
+    print(f&quot;{action} {student} -&gt; {result:&lt;6} 현재 {len(club.members)}/{club.limit}&quot;)
+
+saved = club.to_json()                     # 서버를 끄기 전에 저장
+print(&quot;저장한 내용:&quot;, saved)
+
+restored = Club.from_json(saved)           # 서버를 다시 켠 뒤 불러오기
+print(&quot;다시 켠 뒤 S03 신청:&quot;, restored.join(&quot;S03&quot;))</textarea></div>
+<div class="out" aria-live="polite" hidden></div>
+</div><details><summary>예상 결과 보기</summary><pre><code class="language-plaintext">신청 S01 -&gt; 접수     현재 1/2
+신청 S01 -&gt; 이미 신청  현재 1/2
+신청 S02 -&gt; 접수     현재 2/2
+신청 S03 -&gt; 마감     현재 2/2
+취소 S01 -&gt; 취소     현재 1/2
+신청 S03 -&gt; 접수     현재 2/2
+저장한 내용: {&quot;name&quot;: &quot;로봇반&quot;, &quot;limit&quot;: 2, &quot;members&quot;: [&quot;S02&quot;, &quot;S03&quot;]}
+다시 켠 뒤 S03 신청: 이미 신청</code></pre></details>
+<h2>코드에서 눈여겨볼 곳</h2><ul><li>join은 중복을 먼저, 정원을 나중에 확인합니다. 정원이 찬 뒤 이미 신청한 학생에게 어떤 안내가 나갈지 생각하며 읽어 보세요.</li><li>to_json과 from_json은 서로 반대되는 일을 합니다. 저장한 것을 그대로 되살릴 수 있는지가 핵심입니다.</li><li>실제 이름 대신 S01 같은 가상 번호를 썼습니다. 연습용 자료에 개인정보를 넣지 않는 습관입니다.</li></ul>
+<h2>바꿔 보기</h2><ul class="mission"><li><b>기본</b> 정원을 3으로 바꾸고 마지막 줄의 결과를 예상해 보세요.</li><li><b>응용</b> 마감되었을 때 대기 번호를 주고, 취소가 나오면 1번을 자동으로 접수해 보세요.</li><li><b>심화</b> 저장한 문자열을 club.json 파일에 쓰고, 프로그램을 다시 실행했을 때 이어서 시작하게 하세요.</li></ul>
+<h2>생각해 보기</h2><article class="q"><h3>members를 저장하지 않고 이름과 정원만 저장하면 어떤 문제가 생길까요?</h3><details><summary>예시 답안</summary><p>서버를 다시 켤 때 명단이 비어 중복 신청과 정원 초과를 막을 수 없습니다.</p></details></article>
+<nav class="pager" aria-label="다른 예제"><a href="code-meal-server.html">급식 서비스 완성하기</a><a href="code-reserve-once.html">두 번 눌러도 예약은 한 번</a></nav></div>
+</main>
+<footer class="foot"><div class="wrap"><div>김동균(nabilera1@naver.com)<br>웹사이트 : <a href="https://teacher.wikidocs.net/">teacher.wikidocs.net</a><br>블로그 : <a href="https://blog.naver.com/nabilera1">blog.naver.com/nabilera1</a></div><div class="foot-links"><a href="https://github.com/nabilera1/become_a_SoftwareDeveloper">깃허브 저장소</a><a href="https://github.com/nabilera1/become_a_SoftwareDeveloper/archive/refs/heads/main.zip">전체 자료 내려받기(zip)</a></div></div></footer>
+<script src="site.js"></script>
+<script src="vendor/highlight.min.js"></script>
+<script src="run.js"></script>
+</body>
+</html>
